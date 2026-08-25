@@ -92,7 +92,7 @@ Payment-intent flow remains live and verified, and Level 3 escrow-vault is now d
 
 ## Blockers
 - No current code blockers.
-- Live invoice funding requires a Testnet wallet with the official USDC trustline and balance; the deployment identity created invoice #1 but cannot fund it yet.
+- Fixed TypeScript error in TransactionStatusModal QR code handling (null tx.hash) and pushed to main.
 - Official Testnet USDC trustline is now present; Circle Faucet funding is still required before the live fund → release smoke test.
 - Live USDC invoice flow is now verified: invoice #1 funded with 1 USDC and released/split successfully on Testnet.
 - Public production sync is blocked because Vercel CLI/credentials are unavailable in the current workspace.

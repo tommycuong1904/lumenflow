@@ -51,7 +51,7 @@ export function InvoiceActivity({ refreshTrigger = 0 }: { refreshTrigger?: numbe
   const visible = invoices.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
 
   return (
-    <Card id="invoice-activity-section" className="order-3 mt-8 scroll-mt-32 rounded-3xl border border-border/80 bg-card/90 shadow-[var(--surface-shadow-card)] backdrop-blur-sm">
+    <Card id="invoice-activity-section" className="order-3 mt-8 scroll-mt-20 rounded-3xl border border-border/80 bg-card/90 shadow-[var(--surface-shadow-card)] backdrop-blur-sm">
       <CardHeader className="flex flex-row items-start justify-between gap-4 px-6 pt-6 sm:px-7">
         <div><CardTitle className="text-2xl">My invoices</CardTitle><CardDescription className="mt-1 leading-6">Track invoice status and share payment links from the deployed contract.</CardDescription></div>
         <Button type="button" variant="outline" size="icon" onClick={() => void loadInvoices()} disabled={loading} aria-label="Refresh invoices" title="Refresh invoices" className="h-9 w-9 shrink-0 rounded-xl"><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>

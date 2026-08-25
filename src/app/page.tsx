@@ -686,7 +686,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="escrow-section" className="order-4 mt-8 scroll-mt-32 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:300ms]">
+      <section id="escrow-section" className="order-4 mt-8 scroll-mt-20 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:300ms]">
         <Card className="rounded-3xl border border-border/80 bg-card/90 shadow-[var(--surface-shadow-card)] backdrop-blur-sm">
           <CardContent className="space-y-4 px-6 py-6 sm:px-7">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -822,7 +822,7 @@ export default function Home() {
         </Card>
       </section>
 
-      <section id="payment-section" className="order-5 mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:350ms]">
+      <section id="payment-section" className="order-5 mt-8 scroll-mt-20 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:350ms]">
         <SendPaymentForm
           wallet={wallet}
           form={form}
@@ -838,17 +838,17 @@ export default function Home() {
 
       <TransactionStatusModal tx={tx} open={isTransactionModalOpen} onOpenChange={setIsTransactionModalOpen} />
 
-      <section id="invoice-section" className="order-2 mt-8 scroll-mt-32 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:200ms]">
+      <section id="invoice-section" className="order-2 mt-8 scroll-mt-20 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:200ms]">
         <InvoiceBuilder creatorAddress={wallet.publicKey} tokenConfigured={getInvoiceConfig().ready} busy={invoiceBusy} onCreate={handleCreateInvoice} />
       </section>
 
       <InvoiceActivity refreshTrigger={eventRefreshTrigger} />
 
-      <section id="event-stream-section" className="order-6 mt-8 scroll-mt-32 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:400ms]">
+      <section id="event-stream-section" className="order-6 mt-8 scroll-mt-20 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:400ms]">
         <ContractEventFeed refreshTrigger={eventRefreshTrigger} />
       </section>
 
-      <section id="analytics-section" className="order-7 mt-8 scroll-mt-32">
+      <section id="analytics-section" className="order-7 mt-8 scroll-mt-20">
         <AnalyticsCard refreshTrigger={eventRefreshTrigger} />
       </section>
     </main>
