@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { Activity, ArrowUpRight, Check, Copy, Radio, RefreshCw, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Radio, RefreshCw, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,19 +17,22 @@ type ContractEventFeedProps = {
   refreshTrigger?: number;
 };
 
+const EVENTS_PER_PAGE = 5;
+
 export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
   const [events, setEvents] = useState<EscrowContractEvent[]>([]);
   const [latestLedger, setLatestLedger] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterType>("all");
+  const [currentPage, setCurrentPage] = useState(1);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const isConfigured = getEscrowVaultConfig().ready;
 
-  async function fetchFeed() {
+  const fetchFeed = useCallback(async () => {
     if (!isConfigured) {
       setLoading(false);
       return;
@@ -56,11 +59,11 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [isConfigured]);
 
   useEffect(() => {
     void fetchFeed();
-  }, [refreshTrigger]);
+  }, [fetchFeed, refreshTrigger]);
 
   useEffect(() => {
     if (!autoRefresh || !isConfigured) return;
@@ -72,7 +75,7 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
     }, 7000);
 
     return () => clearInterval(interval);
-  }, [autoRefresh, isConfigured]);
+  }, [autoRefresh, fetchFeed, isConfigured]);
 
   async function handleCopy(text: string, id: string) {
     try {
@@ -88,6 +91,8 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
     if (filter === "all") return true;
     return ev.type === filter;
   });
+  const pageCount = Math.max(1, Math.ceil(filteredEvents.length / EVENTS_PER_PAGE));
+  const activePage = Math.min(currentPage, pageCount);
 
   return (
     <Card className="relative overflow-hidden rounded-3xl border border-border/80 bg-card/90 shadow-[var(--surface-shadow-card)] backdrop-blur-sm">
@@ -169,7 +174,10 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
             <button
               key={item.key}
               type="button"
-              onClick={() => setFilter(item.key)}
+              onClick={() => {
+                setFilter(item.key);
+                setCurrentPage(1);
+              }}
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
                 filter === item.key
@@ -208,7 +216,7 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredEvents.map((ev) => (
+            {filteredEvents.slice((activePage - 1) * EVENTS_PER_PAGE, activePage * EVENTS_PER_PAGE).map((ev) => (
               <div
                 key={ev.id}
                 className="group relative flex flex-col justify-between gap-3 rounded-2xl border border-border/70 bg-secondary/25 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-secondary/40 sm:flex-row sm:items-center"
@@ -312,6 +320,21 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
                 </div>
               </div>
             ))}
+            {pageCount > 1 ? (
+              <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-muted-foreground">
+                  Page {activePage} of {pageCount} · {filteredEvents.length} events
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={activePage === 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} className="h-8 rounded-full px-3 text-xs">
+                    <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Previous
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={activePage >= pageCount} onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))} className="h-8 rounded-full px-3 text-xs">
+                    Next <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
       </CardContent>

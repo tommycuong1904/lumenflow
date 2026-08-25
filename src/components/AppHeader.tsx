@@ -6,8 +6,11 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { HeaderWalletButton } from "@/components/HeaderWalletButton";
 
 const navItems = [
-  { href: "#wallet-section", label: "Wallet" },
-  { href: "#payment-section", label: "Payments" },
+  { href: "/#invoice-section", label: "Create invoice" },
+  { href: "/#invoice-activity-section", label: "My invoices" },
+  { href: "/#payment-section", label: "Send XLM" },
+  { href: "/#event-stream-section", label: "Activity" },
+  { href: "/#analytics-section", label: "On-chain monitoring" },
 ] as const;
 
 export function AppHeader() {

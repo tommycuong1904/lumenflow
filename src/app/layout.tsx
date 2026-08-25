@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LumenFlow",
-  description: "Stellar Testnet payment app for wallet connection, balance display, and XLM transfers.",
+  title: "LumenFlow | USDC Invoice Revenue Splitting",
+  description: "Create Stellar Testnet USDC invoices and split payments transparently among multiple recipients.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

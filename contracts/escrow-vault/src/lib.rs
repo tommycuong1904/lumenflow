@@ -3,18 +3,57 @@
 #[cfg(test)]
 extern crate std;
 
-use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, Env, String, Symbol};
+use soroban_sdk::{
+    contract, contractimpl, contracttype, symbol_short, token, Address, Env, String, Symbol, Vec,
+};
 
 const EVENT_ESCROW_CREATED: Symbol = symbol_short!("created");
 const EVENT_ESCROW_RELEASED: Symbol = symbol_short!("released");
 const EVENT_ESCROW_REFUNDED: Symbol = symbol_short!("refunded");
+const EVENT_INVOICE_CREATED: Symbol = symbol_short!("invcreate");
+const EVENT_INVOICE_FUNDED: Symbol = symbol_short!("invfund");
+const EVENT_INVOICE_RELEASED: Symbol = symbol_short!("invrel");
 
 const ESCROW_COUNTER: Symbol = symbol_short!("ESCROW");
+const INVOICE_COUNTER: Symbol = symbol_short!("INVOICE");
+const BASIS_POINTS_TOTAL: u32 = 10_000;
+const MAX_INVOICE_RECIPIENTS: u32 = 3;
 
 #[derive(Clone)]
 #[contracttype]
 pub enum DataKey {
     Escrow(u64),
+    Invoice(u64),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[contracttype]
+pub enum InvoiceStatus {
+    Created,
+    Funded,
+    Released,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[contracttype]
+pub struct RecipientShare {
+    pub address: Address,
+    pub basis_points: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[contracttype]
+pub struct InvoiceRecord {
+    pub id: u64,
+    pub creator: Address,
+    pub payer: Address,
+    pub token: Address,
+    pub total_amount: i128,
+    pub recipients: Vec<RecipientShare>,
+    pub memo: String,
+    pub status: InvoiceStatus,
+    pub created_at: u64,
+    pub updated_at: u64,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -68,6 +107,151 @@ pub struct EscrowVaultContract;
 
 #[contractimpl]
 impl EscrowVaultContract {
+    pub fn create_invoice(
+        env: Env,
+        creator: Address,
+        payer: Address,
+        token_address: Address,
+        total_amount: i128,
+        recipients: Vec<RecipientShare>,
+        memo: String,
+    ) -> u64 {
+        creator.require_auth();
+
+        if total_amount <= 0 {
+            panic!("invoice amount must be positive");
+        }
+        if recipients.len() == 0 || recipients.len() > MAX_INVOICE_RECIPIENTS {
+            panic!("invoice must have one to three recipients");
+        }
+
+        let mut total_basis_points = 0_u32;
+        for recipient in recipients.iter() {
+            if recipient.basis_points == 0 {
+                panic!("recipient share must be positive");
+            }
+            total_basis_points = total_basis_points
+                .checked_add(recipient.basis_points)
+                .unwrap_or_else(|| panic!("recipient shares overflow"));
+        }
+        if total_basis_points != BASIS_POINTS_TOTAL {
+            panic!("recipient shares must total 10000 basis points");
+        }
+
+        let next_id = env
+            .storage()
+            .persistent()
+            .get::<_, u64>(&INVOICE_COUNTER)
+            .unwrap_or(0)
+            + 1;
+        let now = env.ledger().timestamp();
+        let invoice = InvoiceRecord {
+            id: next_id,
+            creator: creator.clone(),
+            payer: payer.clone(),
+            token: token_address.clone(),
+            total_amount,
+            recipients: recipients.clone(),
+            memo: memo.clone(),
+            status: InvoiceStatus::Created,
+            created_at: now,
+            updated_at: now,
+        };
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Invoice(next_id), &invoice);
+        env.storage().persistent().set(&INVOICE_COUNTER, &next_id);
+        env.events().publish(
+            (EVENT_INVOICE_CREATED, next_id),
+            (creator, payer, token_address, total_amount, recipients, memo),
+        );
+
+        next_id
+    }
+
+    pub fn fund_invoice(env: Env, id: u64, payer: Address, amount: i128) {
+        payer.require_auth();
+
+        let mut invoice = Self::get_invoice(env.clone(), id);
+        if invoice.payer != payer {
+            panic!("payer mismatch");
+        }
+        if invoice.status != InvoiceStatus::Created {
+            panic!("invoice not fundable");
+        }
+        if amount != invoice.total_amount {
+            panic!("funding amount mismatch");
+        }
+
+        let client = token::Client::new(&env, &invoice.token);
+        client.transfer(&payer, &env.current_contract_address(), &amount);
+
+        let now = env.ledger().timestamp();
+        invoice.status = InvoiceStatus::Funded;
+        invoice.updated_at = now;
+        env.storage()
+            .persistent()
+            .set(&DataKey::Invoice(id), &invoice);
+        env.events().publish(
+            (EVENT_INVOICE_FUNDED, id),
+            (invoice.payer, invoice.token, amount, now),
+        );
+    }
+
+    pub fn confirm_and_release(env: Env, id: u64, payer: Address) {
+        payer.require_auth();
+
+        let mut invoice = Self::get_invoice(env.clone(), id);
+        if invoice.payer != payer {
+            panic!("payer mismatch");
+        }
+        if invoice.status != InvoiceStatus::Funded {
+            panic!("invoice not releasable");
+        }
+
+        let client = token::Client::new(&env, &invoice.token);
+        let mut distributed = 0_i128;
+        for (index, recipient) in invoice.recipients.iter().enumerate() {
+            let amount = if (index as u32) == invoice.recipients.len() - 1 {
+                invoice.total_amount - distributed
+            } else {
+                invoice.total_amount * i128::from(recipient.basis_points)
+                    / i128::from(BASIS_POINTS_TOTAL)
+            };
+            if amount <= 0 {
+                panic!("recipient amount must be positive");
+            }
+            client.transfer(&env.current_contract_address(), &recipient.address, &amount);
+            distributed += amount;
+        }
+
+        let now = env.ledger().timestamp();
+        invoice.status = InvoiceStatus::Released;
+        invoice.updated_at = now;
+        env.storage()
+            .persistent()
+            .set(&DataKey::Invoice(id), &invoice);
+        env.events().publish(
+            (EVENT_INVOICE_RELEASED, id),
+            (invoice.payer, invoice.total_amount, now),
+        );
+    }
+
+    pub fn get_invoice(env: Env, id: u64) -> InvoiceRecord {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Invoice(id))
+            .unwrap_or_else(|| panic!("invoice not found"))
+    }
+
+    pub fn get_invoice_count(env: Env) -> u64 {
+        env.storage()
+            .persistent()
+            .get::<_, u64>(&INVOICE_COUNTER)
+            .unwrap_or(0)
+    }
+
     pub fn create_escrow(
         env: Env,
         payer: Address,
@@ -215,8 +399,13 @@ impl EscrowVaultContract {
 mod tests {
     extern crate std;
 
-    use super::{EscrowStatus, EscrowVaultContract, EscrowVaultContractClient};
-    use soroban_sdk::{testutils::{Address as _, Ledger}, Address, Env, String};
+    use super::{
+        EscrowStatus, EscrowVaultContract, EscrowVaultContractClient, InvoiceStatus, RecipientShare,
+    };
+    use soroban_sdk::{
+        testutils::{Address as _, Ledger},
+        token, Address, Env, String, Vec,
+    };
 
     #[test]
     fn create_escrow_persists_created_state() {
@@ -337,5 +526,179 @@ mod tests {
 
         let escrow_id = client.create_escrow(&payer, &payee, &250_i128, &memo);
         client.refund_escrow(&escrow_id, &stranger);
+    }
+
+    fn invoice_recipients(env: &Env, first: &Address, second: &Address) -> Vec<RecipientShare> {
+        let mut recipients = Vec::new(env);
+        recipients.push_back(RecipientShare {
+            address: first.clone(),
+            basis_points: 8_000,
+        });
+        recipients.push_back(RecipientShare {
+            address: second.clone(),
+            basis_points: 2_000,
+        });
+        recipients
+    }
+
+    #[test]
+    fn create_invoice_persists_split_configuration() {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_timestamp(1_700_000_000);
+
+        let contract_id = env.register(EscrowVaultContract, ());
+        let client = EscrowVaultContractClient::new(&env, &contract_id);
+        let creator = Address::generate(&env);
+        let payer = Address::generate(&env);
+        let first = Address::generate(&env);
+        let second = Address::generate(&env);
+        let token_address = Address::generate(&env);
+        let recipients = invoice_recipients(&env, &first, &second);
+
+        let invoice_id = client.create_invoice(
+            &creator,
+            &payer,
+            &token_address,
+            &1_000_i128,
+            &recipients,
+            &String::from_str(&env, "Website milestone"),
+        );
+        let invoice = client.get_invoice(&invoice_id);
+
+        assert_eq!(invoice.id, 1);
+        assert_eq!(invoice.creator, creator);
+        assert_eq!(invoice.payer, payer);
+        assert_eq!(invoice.total_amount, 1_000);
+        assert_eq!(invoice.recipients.len(), 2);
+        assert_eq!(invoice.status, InvoiceStatus::Created);
+        assert_eq!(client.get_invoice_count(), 1);
+    }
+
+    #[test]
+    fn fund_and_release_invoice_splits_token_balances() {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_timestamp(1_700_000_000);
+
+        let contract_id = env.register(EscrowVaultContract, ());
+        let client = EscrowVaultContractClient::new(&env, &contract_id);
+        let admin = Address::generate(&env);
+        let payer = Address::generate(&env);
+        let first = Address::generate(&env);
+        let second = Address::generate(&env);
+        let token_address = env.register_stellar_asset_contract(admin.clone());
+        let asset = token::StellarAssetClient::new(&env, &token_address);
+        let token_client = token::Client::new(&env, &token_address);
+        asset.mint(&payer, &1_000);
+        let recipients = invoice_recipients(&env, &first, &second);
+
+        let invoice_id = client.create_invoice(
+            &admin,
+            &payer,
+            &token_address,
+            &1_000_i128,
+            &recipients,
+            &String::from_str(&env, "Split payment"),
+        );
+        client.fund_invoice(&invoice_id, &payer, &1_000);
+        assert_eq!(token_client.balance(&contract_id), 1_000);
+        assert_eq!(client.get_invoice(&invoice_id).status, InvoiceStatus::Funded);
+
+        client.confirm_and_release(&invoice_id, &payer);
+
+        assert_eq!(token_client.balance(&contract_id), 0);
+        assert_eq!(token_client.balance(&first), 800);
+        assert_eq!(token_client.balance(&second), 200);
+        assert_eq!(client.get_invoice(&invoice_id).status, InvoiceStatus::Released);
+    }
+
+    #[test]
+    #[should_panic(expected = "funding amount mismatch")]
+    fn fund_invoice_rejects_wrong_amount() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let contract_id = env.register(EscrowVaultContract, ());
+        let client = EscrowVaultContractClient::new(&env, &contract_id);
+        let creator = Address::generate(&env);
+        let payer = Address::generate(&env);
+        let first = Address::generate(&env);
+        let second = Address::generate(&env);
+        let token_address = Address::generate(&env);
+        let recipients = invoice_recipients(&env, &first, &second);
+        let invoice_id = client.create_invoice(
+            &creator,
+            &payer,
+            &token_address,
+            &1_000_i128,
+            &recipients,
+            &String::from_str(&env, "Wrong amount"),
+        );
+
+        client.fund_invoice(&invoice_id, &payer, &999);
+    }
+
+    #[test]
+    #[should_panic(expected = "recipient shares must total 10000 basis points")]
+    fn create_invoice_rejects_invalid_shares() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let contract_id = env.register(EscrowVaultContract, ());
+        let client = EscrowVaultContractClient::new(&env, &contract_id);
+        let creator = Address::generate(&env);
+        let payer = Address::generate(&env);
+        let first = Address::generate(&env);
+        let second = Address::generate(&env);
+        let token_address = Address::generate(&env);
+        let mut recipients = Vec::new(&env);
+        recipients.push_back(RecipientShare {
+            address: first,
+            basis_points: 7_000,
+        });
+        recipients.push_back(RecipientShare {
+            address: second,
+            basis_points: 2_000,
+        });
+
+        client.create_invoice(
+            &creator,
+            &payer,
+            &token_address,
+            &1_000_i128,
+            &recipients,
+            &String::from_str(&env, "Invalid shares"),
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "invoice not releasable")]
+    fn invoice_cannot_be_released_twice() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let contract_id = env.register(EscrowVaultContract, ());
+        let client = EscrowVaultContractClient::new(&env, &contract_id);
+        let admin = Address::generate(&env);
+        let payer = Address::generate(&env);
+        let first = Address::generate(&env);
+        let second = Address::generate(&env);
+        let token_address = env.register_stellar_asset_contract(admin.clone());
+        let asset = token::StellarAssetClient::new(&env, &token_address);
+        asset.mint(&payer, &1_000);
+        let recipients = invoice_recipients(&env, &first, &second);
+        let invoice_id = client.create_invoice(
+            &admin,
+            &payer,
+            &token_address,
+            &1_000_i128,
+            &recipients,
+            &String::from_str(&env, "Double release"),
+        );
+
+        client.fund_invoice(&invoice_id, &payer, &1_000);
+        client.confirm_and_release(&invoice_id, &payer);
+        client.confirm_and_release(&invoice_id, &payer);
     }
 }

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, RotateCcw, ShieldCheck } from "lucide-react";
-import { BalanceCard } from "@/components/BalanceCard";
 import { ContractEventFeed } from "@/components/ContractEventFeed";
 import { SendPaymentForm } from "@/components/SendPaymentForm";
-import { TxResultCard } from "@/components/TxResultCard";
-import { WalletCard } from "@/components/WalletCard";
+import { InvoiceBuilder } from "@/components/InvoiceBuilder";
+import { AnalyticsCard } from "@/components/AnalyticsCard";
+import { InvoiceActivity } from "@/components/InvoiceActivity";
+import { TransactionStatusModal } from "@/components/TransactionStatusModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,11 +16,13 @@ import { useLumenFlowWallet } from "@/components/LumenFlowShell";
 import { getXlmBalance } from "@/lib/stellar/horizon";
 import {
   createEscrowVaultTransactionXdr,
+  createInvoiceTransactionXdr,
   createPaymentIntentTransactionXdr,
   createRefundEscrowVaultTransactionXdr,
   createReleaseEscrowVaultTransactionXdr,
   getEscrowVaultCount,
   getEscrowVaultRecord,
+  getInvoiceCount,
   getPaymentIntentRecord,
   submitSignedContractTransaction,
   waitForSorobanTransaction,
@@ -27,14 +30,17 @@ import {
 import { submitSignedTransaction } from "@/lib/stellar/submit";
 import type { BalanceState, SendFormState, TxState } from "@/lib/stellar/types";
 import type { EscrowVaultRecord } from "@/lib/stellar/contract";
+import type { CreateInvoiceInput } from "@/lib/stellar/contract";
 import { createPaymentTransaction } from "@/lib/stellar/transactions";
 import { isValidAmount, isValidPublicKey } from "@/lib/stellar/validation";
 import { signWalletTransaction } from "@/lib/stellar/wallet";
-import { getEscrowVaultConfig, getPaymentIntentConfig } from "@/lib/stellar/contract";
+import { getEscrowVaultConfig, getInvoiceConfig, getPaymentIntentConfig } from "@/lib/stellar/contract";
 import { truncateAddress } from "@/lib/utils/format";
 
 const initialBalanceState: BalanceState = {
   xlm: null,
+  usdc: null,
+  usdcAvailable: false,
   funded: false,
   loading: false,
   error: null,
@@ -64,11 +70,11 @@ const initialFormState: SendFormState = {
 };
 
 const readinessPoints = [
-  "Connect a supported wallet on Testnet",
-  "Check your live XLM balance",
-  "Send XLM with the native payment flow",
-  "Create payment intents with contract mode",
-  "Create escrow records with Level 3 mode",
+  "Connect a Stellar wallet on Testnet",
+  "Create a USDC invoice",
+  "Add up to three payment recipients",
+  "Share a payment link with your client",
+  "Fund and release invoice payments transparently",
 ];
 
 type EscrowVaultReadState = {
@@ -80,7 +86,7 @@ type EscrowVaultReadState = {
 };
 
 export default function Home() {
-  const { wallet, connectWallet, disconnectWallet, clearWalletError } = useLumenFlowWallet();
+  const { wallet } = useLumenFlowWallet();
   const [balance, setBalance] = useState<BalanceState>(initialBalanceState);
   const [tx, setTx] = useState<TxState>(initialTxState);
   const [form, setForm] = useState<SendFormState>(initialFormState);
@@ -88,8 +94,19 @@ export default function Home() {
   const [escrowVaultRead, setEscrowVaultRead] = useState<EscrowVaultReadState>(initialEscrowVaultReadState);
   const [eventRefreshTrigger, setEventRefreshTrigger] = useState(0);
   const [actionLoading, setActionLoading] = useState<"release" | "refund" | null>(null);
+  const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
+  const invoiceBusy = tx.status === "validating" || tx.status === "signing" || tx.status === "submitting";
 
-  const canRefreshBalance = useMemo(() => Boolean(wallet.publicKey), [wallet.publicKey]);
+  const refreshBalance = useCallback(async (publicKey = wallet.publicKey) => {
+    if (!publicKey) return;
+    setBalance((current) => ({ ...current, loading: true, error: null }));
+    try {
+      const result = await getXlmBalance(publicKey);
+      setBalance({ xlm: result.xlm, usdc: null, usdcAvailable: false, funded: result.funded, loading: false, error: null });
+    } catch {
+      setBalance((current) => ({ ...current, loading: false, error: "Could not refresh the Testnet balance right now. Please try again in a moment." }));
+    }
+  }, [wallet.publicKey]);
 
   useEffect(() => {
     if (!wallet.publicKey) {
@@ -97,33 +114,23 @@ export default function Home() {
       return;
     }
     void refreshBalance(wallet.publicKey);
-  }, [wallet.publicKey]);
+  }, [refreshBalance, wallet.publicKey]);
 
   useEffect(() => {
     void refreshEscrowVaultRead();
   }, []);
 
-  async function refreshBalance(publicKey = wallet.publicKey) {
-    if (!publicKey) return;
+  useEffect(() => {
+    if (tx.status !== "idle") setIsTransactionModalOpen(true);
+  }, [tx.status]);
 
-    setBalance((current) => ({ ...current, loading: true, error: null }));
-
-    try {
-      const result = await getXlmBalance(publicKey);
-      setBalance({
-        xlm: result.xlm,
-        funded: result.funded,
-        loading: false,
-        error: null,
-      });
-    } catch {
-      setBalance((current) => ({
-        ...current,
-        loading: false,
-        error: "Could not refresh the Testnet balance right now. Please try again in a moment.",
-      }));
-    }
-  }
+  useEffect(() => {
+    if (wallet.connected) return;
+    setBalance(initialBalanceState);
+    setTx(initialTxState);
+    setForm(initialFormState);
+    setIsConfirmingTransaction(false);
+  }, [wallet.connected]);
 
   async function refreshEscrowVaultRead() {
     const config = getEscrowVaultConfig();
@@ -168,17 +175,31 @@ export default function Home() {
     }
   }
 
-  async function handleConnect() {
-    clearWalletError();
-    await connectWallet();
-  }
-
-  function handleDisconnect() {
-    disconnectWallet();
-    setBalance(initialBalanceState);
-    setTx(initialTxState);
-    setForm(initialFormState);
-    setIsConfirmingTransaction(false);
+  async function handleCreateInvoice(input: CreateInvoiceInput) {
+    if (!wallet.publicKey) return;
+    try {
+      setTx({ status: "validating", hash: null, message: "Preparing invoice contract transaction...", mode: "escrow", onchainRecordId: null });
+      const transactionXdr = await createInvoiceTransactionXdr(wallet.publicKey, input);
+      setTx({ status: "signing", hash: null, message: "Approve the invoice creation in your wallet.", mode: "escrow", onchainRecordId: null });
+      const signedResult = await signWalletTransaction(transactionXdr, wallet.publicKey);
+      if ("error" in signedResult) {
+        setTx({ status: "error", hash: null, message: signedResult.error ?? "Invoice signing failed.", mode: "escrow", onchainRecordId: null });
+        return;
+      }
+      setTx({ status: "submitting", hash: null, message: "Submitting invoice creation to Stellar Testnet...", mode: "escrow", onchainRecordId: null });
+      const submission = await submitSignedContractTransaction(signedResult.signedTxXdr);
+      setTx({ status: "submitting", hash: submission.hash, message: "Waiting for invoice confirmation...", mode: "escrow", onchainRecordId: null });
+      const details = await waitForSorobanTransaction(submission.hash);
+      if (details.status !== "SUCCESS") {
+        setTx({ status: "error", hash: submission.hash, message: `Invoice creation failed with status ${details.status}.`, mode: "escrow", onchainRecordId: null });
+        return;
+      }
+      const invoiceId = await getInvoiceCount();
+      setTx({ status: "success", hash: submission.hash, message: invoiceId ? `Invoice #${invoiceId} was created on Stellar Testnet.` : "Invoice created on Stellar Testnet.", mode: "escrow", onchainRecordId: invoiceId ? String(invoiceId) : null, amount: input.totalAmount, recipient: input.recipients[0]?.address ?? null, memo: input.memo || null });
+      setEventRefreshTrigger((prev) => prev + 1);
+    } catch (error) {
+      setTx({ status: "error", hash: null, message: error instanceof Error ? error.message : "Failed to create invoice.", mode: "escrow", onchainRecordId: null });
+    }
   }
 
   function handleSubmit() {
@@ -621,32 +642,26 @@ export default function Home() {
       <section className="relative overflow-hidden rounded-[32px] border border-border/80 bg-card/90 shadow-[var(--surface-shadow-hero)] backdrop-blur-sm animate-in fade-in slide-in-from-bottom-2 duration-500">
         <div className="relative grid gap-8 px-6 py-8 sm:px-8 lg:grid-cols-[1.4fr_0.8fr] lg:px-10 lg:py-10">
           <div className="space-y-5">
-            <Badge variant="outline" className="border-primary/20 bg-primary/8 px-3 py-1 text-[11px] tracking-[0.24em] text-primary uppercase">
-              Stellar White Belt
+            <Badge variant="outline" className="border-primary/20 bg-primary/8 px-3 py-1 text-[11px] tracking-[0.18em] text-primary uppercase">
+              Level 4 Production MVP · Stellar Testnet
             </Badge>
             <div className="space-y-4">
               <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
                 LumenFlow
               </h1>
               <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
-                A simple Stellar Testnet payment app where you can connect a wallet, send XLM, create payment intents, and create live escrow records in one flow.
+                Create invoices, collect USDC, and split revenue automatically. LumenFlow helps freelancers, agencies, and marketplaces receive international payments and distribute funds transparently among multiple recipients.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Badge variant="outline" className="border-border bg-secondary/45 px-3 py-1 text-sm text-secondary-foreground">
-                Multi-wallet ready
+                USDC Invoices
               </Badge>
               <Badge variant="outline" className="border-border bg-secondary/45 px-3 py-1 text-sm text-secondary-foreground">
-                Testnet only
+                Revenue Splitting
               </Badge>
               <Badge variant="outline" className="border-border bg-secondary/45 px-3 py-1 text-sm text-secondary-foreground">
-                Native XLM live
-              </Badge>
-              <Badge variant="outline" className="border-border bg-secondary/45 px-3 py-1 text-sm text-secondary-foreground">
-                Contract mode live
-              </Badge>
-              <Badge variant="outline" className="border-border bg-secondary/45 px-3 py-1 text-sm text-secondary-foreground">
-                Escrow mode live
+                Stellar Testnet
               </Badge>
             </div>
           </div>
@@ -664,27 +679,14 @@ export default function Home() {
                 ))}
               </ul>
               <div className="rounded-2xl border border-border/80 bg-secondary/35 px-4 py-4 text-sm leading-6 text-muted-foreground">
-                All three transaction paths are ready on Testnet: use Native transfer for direct XLM sends, Contract mode to create a payment intent onchain, or Escrow mode to create a live Level 3 escrow.
+                LumenFlow lets you create a Testnet USDC invoice, receive payment from a client, and automatically split the funds among predefined recipients.
               </div>
             </CardContent>
           </Card>
         </div>
       </section>
 
-      <section id="wallet-section" className="mt-8 scroll-mt-32 grid gap-8 lg:grid-cols-2 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:100ms]">
-        <WalletCard
-          wallet={wallet}
-          onConnect={handleConnect}
-          onDisconnect={handleDisconnect}
-        />
-        <BalanceCard
-          balance={balance}
-          publicKey={wallet.publicKey}
-          onRefresh={canRefreshBalance ? () => refreshBalance() : async () => undefined}
-        />
-      </section>
-
-      <section className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:150ms]">
+      <section id="escrow-section" className="order-4 mt-8 scroll-mt-32 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:300ms]">
         <Card className="rounded-3xl border border-border/80 bg-card/90 shadow-[var(--surface-shadow-card)] backdrop-blur-sm">
           <CardContent className="space-y-4 px-6 py-6 sm:px-7">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -820,7 +822,7 @@ export default function Home() {
         </Card>
       </section>
 
-      <section id="payment-section" className="mt-8 scroll-mt-32 grid gap-8 lg:grid-cols-2 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:200ms]">
+      <section id="payment-section" className="order-5 mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:350ms]">
         <SendPaymentForm
           wallet={wallet}
           form={form}
@@ -832,11 +834,22 @@ export default function Home() {
           onCancelConfirmation={handleCancelConfirmation}
           lastSuccessfulRecipient={tx.status === "success" ? tx.recipient : null}
         />
-        <TxResultCard tx={tx} />
       </section>
 
-      <section id="event-stream-section" className="mt-8 scroll-mt-32 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:250ms]">
+      <TransactionStatusModal tx={tx} open={isTransactionModalOpen} onOpenChange={setIsTransactionModalOpen} />
+
+      <section id="invoice-section" className="order-2 mt-8 scroll-mt-32 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:200ms]">
+        <InvoiceBuilder creatorAddress={wallet.publicKey} tokenConfigured={getInvoiceConfig().ready} busy={invoiceBusy} onCreate={handleCreateInvoice} />
+      </section>
+
+      <InvoiceActivity refreshTrigger={eventRefreshTrigger} />
+
+      <section id="event-stream-section" className="order-6 mt-8 scroll-mt-32 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:400ms]">
         <ContractEventFeed refreshTrigger={eventRefreshTrigger} />
+      </section>
+
+      <section id="analytics-section" className="order-7 mt-8 scroll-mt-32">
+        <AnalyticsCard refreshTrigger={eventRefreshTrigger} />
       </section>
     </main>
   );

@@ -114,6 +114,16 @@ export function TxResultCard({ tx }: TxResultCardProps) {
                     <div className="rounded-2xl border border-border/60 bg-secondary/25 px-4 py-3">
                       <p className="text-[11px] uppercase tracking-[0.24em] text-muted-foreground">{getOnchainRecordLabel(tx.mode)}</p>
                       <p className="mt-2 break-all text-sm font-medium text-foreground">{tx.onchainRecordId}</p>
+                      {tx.mode === "escrow" ? (
+                        <a
+                          href={`/pay/invoice/${tx.onchainRecordId}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-2 inline-block text-xs font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                          Open invoice payment link
+                        </a>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>

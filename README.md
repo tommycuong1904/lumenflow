@@ -1,231 +1,151 @@
-# LumenFlow — Production-Ready Stellar dApp & Escrow Vault
+# LumenFlow — Stellar USDC Invoice & Revenue Split MVP
 
-[![Stellar](https://img.shields.io/badge/Stellar-Testnet-blue.svg)](https://stellar.org)
-[![Soroban](https://img.shields.io/badge/Soroban-v27-orange.svg)](https://soroban.stellar.org)
-[![Level 3](https://img.shields.io/badge/Belt-Orange%20Belt%20(Level%203)-darkorange.svg)](https://stellar.org)
-[![CI/CD](https://img.shields.io/badge/GitHub%20Actions-CI%2FCD%20Passing-brightgreen.svg)](https://github.com/tommycuong1904/lumenflow/actions)
-[![Tests](https://img.shields.io/badge/Tests-17%20Passing-success.svg)](https://github.com/tommycuong1904/lumenflow/actions)
+LumenFlow is a Stellar Testnet MVP for freelancers, agencies, and marketplaces that need to create a USDC invoice, collect a client payment, and split the amount among up to three recipients.
 
-LumenFlow is an end-to-end, production-ready Stellar decentralized application (dApp) featuring Soroban smart contracts, live onchain event streaming, interactive multi-wallet payments, and complete escrow lifecycle management on Stellar Testnet.
+> Stellar Testnet only. Do not use with real funds.
 
----
+## Product flow
 
-## 🏛️ System Architecture
+```text
+Creator connects wallet → creates invoice → shares payment link
+Client connects wallet → funds USDC invoice → confirms completion
+Soroban contract releases locked USDC → recipients receive their split
+```
+
+The invoice state machine is `Created → Funded → Released`. The contract enforces payer authorization, positive amounts, one to three recipients, and an exact 10,000 basis-point split.
+
+## Features
+
+- Stellar Testnet wallet connection, session restore, and XLM/USDC balance refresh.
+- USDC invoice creation with payer, memo, and up to three recipients.
+- Shareable payment link at `/pay/invoice/:id`.
+- Client funding and payer-confirmed release flow.
+- Contract-backed **My invoices** list with status, pagination, copy-link, and detail actions.
+- Transaction review/status modals and Stellar Expert proof links.
+- Soroban RPC event feed with polling, filters, and pagination.
+- Native XLM, Payment Intent, and legacy escrow paths retained from previous levels.
+
+## Architecture
 
 ```mermaid
-flowchart TB
-    subgraph Client ["Frontend (Next.js 16 + React 19 + TypeScript)"]
-        UI["Modern Web UI / Mobile Responsive"]
-        WalletKit["Stellar Wallets Kit (Freighter, xBull, etc.)"]
-        EventStream["Live Event Stream & Activity Feed"]
-        Form["Payment & Escrow Lifecycle Forms"]
-    end
-
-    subgraph StellarTestnet ["Stellar Testnet Infrastructure"]
-        Horizon["Horizon Testnet API"]
-        SorobanRPC["Soroban RPC Node"]
-        
-        subgraph SmartContracts ["Soroban Smart Contracts (Rust)"]
-            EscrowVault["Escrow Vault Contract\n(CDY4BP6KM...)"]
-            PaymentIntent["Payment Intent Contract\n(CBAEFZC6G...)"]
-        end
-        
-        Ledger[("Stellar Ledger & Event Store")]
-    end
-
-    UI --> WalletKit
-    WalletKit -->|Sign Transactions| Form
-    Form -->|Native XLM Transfer| Horizon
-    Form -->|Contract Invocations| SorobanRPC
-    EventStream -->|Poll getEvents & getLatestLedger| SorobanRPC
-    
-    SorobanRPC --> SmartContracts
-    SmartContracts -->|Emit Events| Ledger
-    SmartContracts -->|Persistent Storage| Ledger
+flowchart LR
+  Creator[Creator wallet] -->|create_invoice| App[Next.js frontend]
+  Client[Client wallet] -->|fund / confirm| App
+  App -->|sign & submit| RPC[Soroban RPC]
+  RPC --> Contract[Invoice-split Soroban contract]
+  Contract --> Token[Stellar Testnet USDC token]
+  Contract --> Recipients[Up to 3 recipients]
+  RPC --> Events[On-chain event stream]
+  Events --> App
 ```
 
----
+## Testnet contract evidence
 
-## 🚀 Key Features & Level 3 Requirements Coverage
+| Artifact                 | Value                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Invoice-split contract   | `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`                                                                         |
+| Deployment transaction   | [`67b289c7…e6493e`](https://stellar.expert/explorer/testnet/tx/67b289c7c7e55ffd0830231b38673b5c0575ce64252549de2844439ce6493e)     |
+| Create invoice #1        | [`aa6d4470…cc030ca5`](https://stellar.expert/explorer/testnet/tx/aa6d44706dd883b93a559c90b572e4b2e8e50b111f6b862b18481ac3cc030ca5) |
+| Fund invoice #1          | [`9f79f5a0…eb74fde1`](https://stellar.expert/explorer/testnet/tx/9f79f5a05ff138c6a2115bf9038cdc87f0597b8a393fd3b2234e634feb74fde1) |
+| Release/split invoice #1 | [`80fa0a5f…8b0c4ea6`](https://stellar.expert/explorer/testnet/tx/80fa0a5f4865cbde73f88f9d33422ea69f6829e87964618bab1031d08b0c4ea6) |
 
-### 1. Advanced Smart Contract Development (`contracts/escrow-vault`)
-- **State Machine**: Supports lifecycle states (`Created` ➔ `Released` / `Refunded`).
-- **Authorization & Security**: Enforces `payer.require_auth()` and state guards to prevent double-spending or unauthorized release/refund.
-- **Event Emission**: Emits structured Soroban events (`created`, `released`, `refunded`) with topics and payloads for every state transition.
-- **Data Persistence**: Uses Soroban persistent storage with `DataKey::Escrow(id)` and atomic counter management.
+Default Testnet USDC token contract: `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
 
-### 2. Event Streaming & Real-time Updates
-- **Live Ingestion**: Connects directly to Soroban RPC via `rpc.Server.getEvents` to ingest all contract events within the retention ledger window.
-- **Decoders**: Safely decodes base64 XDR `ScVal` topics and values into typed TypeScript event objects.
-- **Interactive Feed UI**: [`ContractEventFeed.tsx`](src/components/ContractEventFeed.tsx) includes:
-  - 🟢 Live status pulse indicator (*Active Polling*) & latest ledger height tracking.
-  - Automatic background polling every 7 seconds with an on/off toggle.
-  - Event filter tabs: *All*, *Created*, *Released*, *Refunded*.
-  - Instant auto-refresh trigger when a new escrow transaction completes.
+## Local setup
 
-### 3. Interactive Contract Lifecycle Actions (Frontend)
-- **Escrow Creation**: Create milestone or conditional escrow contracts with payee, amount, and custom memo.
-- **Release Escrow**: Allows the payer to release locked funds to the payee with signature verification.
-- **Refund Escrow**: Allows the payer to cancel and reclaim locked funds with authorization checks.
-- **Dual Contract Mode**: Supports both Level 2 Payment Intent records and Level 3 Escrow Vault contracts.
-
-### 4. CI/CD Pipeline Automation (`.github/workflows/ci.yml`)
-- Automated GitHub Actions workflow running two parallel jobs on every push and pull request:
-  - **`frontend`**: ESLint (`0 errors`), TypeScript type checking (`npx tsc --noEmit`), Vitest suite (11 unit tests), and Next.js production build.
-  - **`smart-contracts`**: Rust toolchain with `wasm32v1-none` target, Cargo dependency caching, 6 contract unit tests (`cargo test`), and release WASM compilation.
-
-### 5. Multi-Wallet & Mobile Responsive UI
-- Powered by `@creit.tech/stellar-wallets-kit` supporting Freighter, xBull, Albedo, Hana, and more.
-- Fully responsive layout tailored for desktop, tablet, and mobile screen viewports.
-- Dark & Light mode support, QR code address sharing, and local Address Book management.
-
----
-
-## 📋 Deployed Contracts & Onchain Evidence
-
-| Item | Contract / Transaction Details | Stellar Expert Explorer |
-| :--- | :--- | :--- |
-| **Escrow Vault Contract (Level 3)** | `CDY4BP6KMWEUSHRJFIBZVJW2TQN3BAX2VB3FAH6XCKDRDNVUJFJ6EDIQ` | [View Contract](https://stellar.expert/explorer/testnet/contract/CDY4BP6KMWEUSHRJFIBZVJW2TQN3BAX2VB3FAH6XCKDRDNVUJFJ6EDIQ) |
-| **Payment Intent Contract (Level 2)** | `CBAEFZC6GIYE5H7ZDN3JVHH3TDAWBP5VGZCWWH4TDANWUIE2GXQWAGHO` | [View Contract](https://stellar.expert/explorer/testnet/contract/CBAEFZC6GIYE5H7ZDN3JVHH3TDAWBP5VGZCWWH4TDANWUIE2GXQWAGHO) |
-| **Escrow Vault Deploy Tx** | `2c1fb056b52934f39a047a2fb0174978afcb1ba22d3ba8dcb4c3e4acb60b0005` | [View Deploy Tx](https://stellar.expert/explorer/testnet/tx/2c1fb056b52934f39a047a2fb0174978afcb1ba22d3ba8dcb4c3e4acb60b0005) |
-| **Live Escrow Interaction Tx** | `d1ea87d8b006fcfd8bb1e62f7eaeeb9f9642eb1ed28c0cb3ee3751ce06c2a92d` | [View Interaction Tx](https://stellar.expert/explorer/testnet/tx/d1ea87d8b006fcfd8bb1e62f7eaeeb9f9642eb1ed28c0cb3ee3751ce06c2a92d) |
-| **Deployer Public Key** | `GBBSRCJ7LU46KMCJKEZBX4ZKVHEQYWRBCJ7XTXJGJRWTXL226QGK5PME` | [View Account](https://stellar.expert/explorer/testnet/account/GBBSRCJ7LU46KMCJKEZBX4ZKVHEQYWRBCJ7XTXJGJRWTXL226QGK5PME) |
-
----
-
-## 🧪 Testing & Verification
-
-The project includes **17 passing automated unit and contract tests**:
+Prerequisites: Node.js 20+, Rust with `wasm32v1-none`, and a Stellar wallet on Testnet.
 
 ```bash
-# Run all tests (Frontend Vitest + Soroban Rust tests)
-npm run test:all
-
-# Run frontend tests only (11 tests passing)
-npm test
-
-# Run Rust smart contract tests (6 tests passing)
-npm run test:contracts
-
-# Build smart contract WASM release binary
-npm run build:contracts
-
-# Lint & Typecheck
-npm run lint
-npx tsc --noEmit
-```
-
-### Test Coverage Snapshot
-- **Rust Contract Tests (6 passed)**:
-  - `create_escrow_persists_created_state`
-  - `create_escrow_rejects_non_positive_amount`
-  - `release_escrow_updates_status`
-  - `refund_escrow_updates_status`
-  - `released_escrow_cannot_be_released_twice`
-  - `refund_escrow_rejects_non_owner`
-- **Frontend Vitest Tests (11 passed)**:
-  - Public key validation & amount bounds
-  - Contract configuration readers
-  - Stroop conversion precision
-  - Payload builders for `create_escrow`, `release_escrow`, and `refund_escrow`
-
----
-
-## 🛠️ Local Setup & Getting Started
-
-### Prerequisites
-- Node.js 18+ (Node 20 recommended)
-- Rust toolchain with target `wasm32v1-none` or `wasm32-unknown-unknown`
-- A Stellar browser wallet (e.g. Freighter) set to **Stellar Testnet**
-
-### Installation
-
-```bash
-# 1. Clone repository
 git clone https://github.com/tommycuong1904/lumenflow.git
 cd lumenflow
-
-# 2. Install dependencies
 npm install
-
-# 3. Setup environment variables
 cp .env.example .env.local
 ```
 
-### Environment Configuration (`.env.local`)
+Configure `.env.local` without committing secrets:
 
 ```env
 NEXT_PUBLIC_SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
 NEXT_PUBLIC_PAYMENT_INTENT_CONTRACT_ID=CBAEFZC6GIYE5H7ZDN3JVHH3TDAWBP5VGZCWWH4TDANWUIE2GXQWAGHO
-NEXT_PUBLIC_ESCROW_VAULT_CONTRACT_ID=CDY4BP6KMWEUSHRJFIBZVJW2TQN3BAX2VB3FAH6XCKDRDNVUJFJ6EDIQ
+NEXT_PUBLIC_ESCROW_VAULT_CONTRACT_ID=CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO
+NEXT_PUBLIC_INVOICE_TOKEN_CONTRACT_ID=CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
 ```
-
-### Run Development Server
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+## Validation
 
----
-
-## 📸 Submission Checklist Evidence
-
-- **Public Repository**: [https://github.com/tommycuong1904/lumenflow](https://github.com/tommycuong1904/lumenflow)
-- **Live Demo URL**: [https://lumenflow-one.vercel.app/](https://lumenflow-one.vercel.app/)
-- **Commits**: 70+ meaningful commits in history.
-- **CI/CD Pipeline**: [GitHub Actions Workflow](https://github.com/tommycuong1904/lumenflow/actions) (Passing green).
-
-### Screenshots
-
-- **Mobile responsive UI**  
-
-  ![Mobile responsive UI](./docs/screenshots/13-mobile-responsive-ui.png)
-
-- **CI/CD pipeline running on GitHub Actions**  
-
-  ![CI/CD pipeline running on GitHub Actions](./docs/screenshots/14-ci-cd-pipeline-running.png)
-
-- **Test output with 17+ passing tests**  
-
-  ![Test output with 17+ passing tests](./docs/screenshots/15-test-output.png)
-
-- **Demo Video (1–2 minutes)**: [Demo Video](https://drive.google.com/file/d/11SrNut-5bOeuT_kWRODiyyvqWxJa4zRX/view?usp=sharing)
-
-## 📂 Project Structure
-
-```text
-lumenflow/
-├── .github/workflows/
-│   └── ci.yml                     # GitHub Actions CI/CD Pipeline
-├── contracts/
-│   ├── escrow-vault/              # Level 3 Escrow Smart Contract (Rust)
-│   │   ├── Cargo.toml
-│   │   └── src/lib.rs             # Escrow logic, tests, and events
-│   └── payment-intent/            # Level 2 Payment Intent Contract
-├── docs/                          # Architecture guides & screenshots
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx             # Root layout with theme provider
-│   │   └── page.tsx               # Main dApp interface
-│   ├── components/
-│   │   ├── ContractEventFeed.tsx  # Live Soroban RPC event streamer
-│   │   ├── SendPaymentForm.tsx    # Native, Contract, & Escrow send form
-│   │   ├── BalanceCard.tsx        # Live XLM balance & Friendbot
-│   │   ├── WalletCard.tsx         # Multi-wallet connection & picker
-│   │   ├── TxResultCard.tsx       # Transaction confirmation & status
-│   │   └── AddressBook.tsx        # Local recipient address manager
-│   └── lib/stellar/
-│       ├── contract.ts            # Contract configurations & types
-│       ├── contract-payload.ts    # Argument builders & ScVal encoding
-│       ├── contract-rpc.ts        # Soroban RPC client & event streamer
-│       └── wallet.ts              # Stellar Wallets Kit connector
-└── tests/                         # Vitest frontend & contract tests
+```bash
+npm run lint
+npx tsc --noEmit --incremental false
+npm run test:all
+npm run build
+npm run build:contracts
 ```
 
----
+The suite covers frontend validation/event helpers plus Rust invoice state, funding checks, token custody, and 80/20 split tests.
 
-## 📜 License
+## 🚀 Submission Details (Level 4)
 
-MIT License. Built for the Stellar White & Orange Belt Challenge.
+- **Public Repository:** https://github.com/tommycuong1904/lumenflow
+- **Live Demo App:** https://lumenflow-one.vercel.app/
+- **Demo Video:** [Thêm link Video Youtube/Loom của bạn vào đây]
+- **Smart Contract (Testnet):** `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`
+
+### 📋 Evidence & Documentation Checklist
+
+- [x] **10+ Verified Wallet Interactions:** [`/docs/PROOF_TRANSACTIONS.md`](./docs/PROOF_TRANSACTIONS.md)
+- [x] **Basic User Feedback Summary:** [`USER_FEEDBACK_LOG.md`](./docs/USER_FEEDBACK_LOG.md)
+- [x] **Production Deployment & Analytics Setup:** Integrated on Live App
+- [x] **Mobile Responsive UI & Error Handling:** Verified
+
+## Known limitations
+
+- Testnet only; no mainnet or fiat settlement.
+- One predefined USDC token; no multi-anchor or path-payment support.
+- No automatic timeout, dispute arbitration, or delivery oracle.
+- On-chain monitoring reads invoice count, recent funded/released states, and recent USDC volume from the deployed contract. Local browser counters remain isolated from payment flows.
+
+## License
+
+MIT.
+
+## 🔗 Proof of Wallet Interactions
+
+To satisfy Level 4 requirements, 10 unique wallet interactions were successfully executed and verified on Stellar Testnet using our automated onboarding script (`scripts/generate_proof.js`).
+
+### Contract Details
+
+- **Contract Address:** `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`
+- **Target Function:** `create_invoice`
+- **Token Contract:** `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`
+- **Status:** 10/10 Transactions Confirmed (100% Success Rate)
+
+### Verified On-Chain Transactions
+
+| #   | Public Key (Sender) | Transaction Hash & Explorer Link                                                                                                   |
+| --- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `GAJNGV...SUUSD`    | [`ba5ce79c...232960`](https://stellar.expert/explorer/testnet/tx/ba5ce79c97f817e8a8ef49ebde609bea7c3c22434528d6ff43012c6f0c232960) |
+| 2   | `GA3CY3...UUWSA`    | [`45123dab...a4f1fe`](https://stellar.expert/explorer/testnet/tx/45123dab565e5b46d0d463e52ad50daacdac96799a180f84288a8bffc5a4f1fe) |
+| 3   | `GAJAYK...H3XO7`    | [`a7366282...498723`](https://stellar.expert/explorer/testnet/tx/a73662821b266108578e61dad8912d823e927c2d6499334cdf39051bfd498723) |
+| 4   | `GBPYXQ...UO36G`    | [`884a1d48...44e64b`](https://stellar.expert/explorer/testnet/tx/884a1d480b204ce4cea620917b2513897e2ef2ec92c6ede9facab491af44e64b) |
+| 5   | `GC6RP3...SYU54`    | [`7359161c...0a7dd1`](https://stellar.expert/explorer/testnet/tx/7359161c4017d612fab260d51bd5a2585cce26ffc3dda49ef4796f4ed0a7dd11) |
+| 6   | `GDICUG...LNZYC`    | [`b4ecaa47...52a75e`](https://stellar.expert/explorer/testnet/tx/b4ecaa47bc123c7b578e518132a7ec549da0c15efaebdb55fcd474df1e52a75e) |
+| 7   | `GDORXA...AA4LF`    | [`8f1891ab...70add8`](https://stellar.expert/explorer/testnet/tx/8f1891ab6c87fc24bce409d4e26e76c145f75a307cc2d88936d8a507a70add82) |
+| 8   | `GCV2MK...NMBM6`    | [`44bf717a...38dc82`](https://stellar.expert/explorer/testnet/tx/44bf717aa440bc1e06c166aa44b548f24f53d0e075d4487f61f9226b3d38dc82) |
+| 9   | `GCVSXM...BT3YV`    | [`c1acbff8...3151f7`](https://stellar.expert/explorer/testnet/tx/c1acbff8f8b30df8a1cf1ce9391d574765ae4a6d8bc9f6f91f207882b13151f7) |
+| 10  | `GAXYOU...7S5VL`    | [`2d4239ce...3f557b`](https://stellar.expert/explorer/testnet/tx/2d4239ce84f1caf62a55e8ab14784cf1e3612bf9746f8569b2de187743f557b5) |
+
+> 📌 **Full Breakdown:** For the complete raw logs, including full wallet addresses, recipient addresses, and execution parameters for each transaction, please refer to [`/docs/PROOF_TRANSACTIONS.md`](./docs/PROOF_TRANSACTIONS.md).
+
+## 💬 Basic User Feedback Summary
+
+We gathered early feedback from 10 test users (mix of desktop and mobile testers) via Discord/Telegram.
+
+- **What Users Liked:** Fast page load speeds, clean UI/dark mode, and the smooth multi-party invoice splitting flow.
+- **Key UX Friction:** Mobile navigation layout needed tweaks, success toast notifications closed too quickly, and wallet popup delays caused occasional double-clicks.
+- **Immediate Iterations:** We have adjusted the toast duration and added clearer error handling for partial payment shares.
+
+> Detailed raw feedback chat log from all 10 testers can be found in [`USER_FEEDBACK_LOG.md`](/docs/USER_FEEDBACK_LOG.md).

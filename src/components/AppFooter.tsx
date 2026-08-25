@@ -2,8 +2,8 @@ import { Badge } from "@/components/ui/badge";
 
 const quickLinks = [
   {
-    label: "Payment intent explorer",
-    href: "https://lab.stellar.org/r/testnet/contract/CBAEFZC6GIYE5H7ZDN3JVHH3TDAWBP5VGZCWWH4TDANWUIE2GXQWAGHO",
+    label: "Invoice contract explorer",
+    href: "https://lab.stellar.org/r/testnet/contract/CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO",
   },
   {
     label: "Escrow vault explorer",
@@ -19,7 +19,7 @@ const quickLinks = [
   },
 ] as const;
 
-const capabilities = ["Multi-wallet connection", "Native XLM transfer", "Contract payment intents", "Live escrow records"] as const;
+const capabilities = ["USDC invoice creation", "Automatic revenue split", "Shareable payment links", "Live Testnet activity"] as const;
 
 export function AppFooter() {
   return (
@@ -28,10 +28,10 @@ export function AppFooter() {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <span className="text-lg font-semibold tracking-tight text-foreground">LumenFlow</span>
-            <Badge variant="outline" className="border-primary/20 bg-primary/8 text-primary">Level 2 + Level 3</Badge>
+            <Badge variant="outline" className="border-primary/20 bg-primary/8 text-primary">Level 4 MVP</Badge>
           </div>
           <p className="max-w-md text-sm leading-7 text-muted-foreground">
-            A Stellar Testnet payment app designed to show the full journey from wallet connection to native transfer, payment intents, and live escrow creation.
+            LumenFlow helps freelancers, agencies, and marketplaces create USDC invoices, collect payments, and split revenue transparently among multiple recipients on Stellar Testnet.
           </p>
         </div>
         <div className="space-y-3">
@@ -44,6 +44,11 @@ export function AppFooter() {
         </div>
         <div className="space-y-3">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-foreground/85">Links</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
+            <a className="transition-colors duration-200 hover:text-foreground/95" href="#invoice-section">Create invoice</a>
+            <a className="transition-colors duration-200 hover:text-foreground/95" href="#invoice-activity-section">My invoices</a>
+            <a className="transition-colors duration-200 hover:text-foreground/95" href="#payment-section">Send XLM</a>
+          </div>
           <ul className="space-y-2 text-sm text-muted-foreground">
             {quickLinks.map((link) => (
               <li key={link.href}>
@@ -58,7 +63,7 @@ export function AppFooter() {
       <div className="border-t border-border/60">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
           <span>Stellar Testnet only.</span>
-          <span>Built for the Stellar Testnet payment + escrow challenge flow.</span>
+          <span>Built for the Stellar Testnet USDC invoice challenge flow.</span>
         </div>
       </div>
     </footer>

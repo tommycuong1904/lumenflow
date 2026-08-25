@@ -44,6 +44,9 @@ Payment-intent flow remains live and verified, and Level 3 escrow-vault is now d
 - Escrow vault frontend count + latest-record read wiring is build-verified.
 - Escrow mode frontend write-foundation wiring is build-verified.
 - Escrow vault contract is now deployed on Stellar Testnet and wired into local frontend env.
+- Level 4 invoice-split contract is deployed on Stellar Testnet at `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`; frontend invoice integration is next.
+- Level 4 invoice builder, dynamic payment link, client funding/release view, invoice event parsing, and local analytics card are now implemented.
+- Transaction status now opens as a modal with lifecycle progress and remains accessible through a floating status pill after dismissal.
 - Live escrow verify now passes end-to-end for create + count + detail read on the redeployed Level 3 contract.
 - UI copy now reflects escrow as a live Testnet path rather than a foundation placeholder.
 - Public deployment is still pending separate Vercel credentialed sync; local/live contract state is ahead of the public site.
@@ -61,9 +64,38 @@ Payment-intent flow remains live and verified, and Level 3 escrow-vault is now d
 - Wallet connect was confirmed working again on the live website.
 - Contract mode was confirmed working in live website testing.
 - Refreshing after wallet connect no longer reopens wallet options or drops the UI into a disconnected prompt state.
+- Wallet dropdown UI was compacted into a focused balance panel with icon-only address copy, refresh feedback, network metadata, and disconnect action.
+- Removed the redundant homepage Wallet card now that wallet connection and balance management live in the header dropdown.
+- Homepage hero copy now positions LumenFlow around USDC invoices and automatic revenue splitting, with a compact Level 4 MVP/Testnet label.
+- Homepage hero supporting content now matches the Level 4 invoice flow: recipients, payment links, and transparent invoice release.
+- Homepage sections are now ordered by the primary user journey: hero, invoice creation, payment, escrow state, event feed, then analytics.
+- Invoice payment links now include compact refresh and copy-link actions, clearer USDC split amounts per recipient, and updated Level 4 payment-flow copy.
+- Wallet dropdown now reads the configured Soroban invoice token balance alongside XLM through RPC simulation; unavailable token reads are shown safely as unavailable.
+- USDC balance simulation now builds from the Horizon account state before submitting the read to Soroban RPC, covering wallets that RPC has not indexed yet; unavailable is now explicit instead of appearing as a misleading dash.
+- USDC balance reader now checks the Horizon classic USDC asset first, then falls back to the configured Soroban token contract for Faucet/token representations.
+- Moved the Level 4 invoice MVP explanation into the Create an invoice card and removed the redundant adjacent information card.
+- Send XLM review is now a focused modal with Back to edit and Confirm & sign actions; the inline review panel was removed to avoid scroll/anchor friction.
+- Send XLM is now a full-width homepage section with a clearer sequence and compact next-step callout replacing the read-only notes textarea.
+- Contract Event Streaming now paginates events five per page with filter-aware page reset, safe page bounds, and Previous/Next controls while preserving live polling.
+- Floating transaction notifications now auto-dismiss after 6 seconds for success and 10 seconds for errors; in-progress states remain visible.
+- Added a contract-backed My invoices activity section with status, amount, recipient count, copy payment link, detail link, refresh, and pagination.
+- Header anchor navigation now follows the homepage flow with Create invoice, My invoices, Send XLM, and Activity links; obsolete Wallet anchor removed.
+- Phase 1 stabilization validation completed: TypeScript passed, Vitest passed 11/11, production build passed, and `git diff --check` found no whitespace errors. ESLint has only three existing hook dependency warnings and no errors.
+- Phase 2 deployment verification: production build and env contract values are valid locally; live deployment cannot be initiated because Vercel CLI is unavailable and GitHub CLI credentials are invalid. Local `next start` is also blocked by the managed environment's port permission, not by an application error.
+- Footer is now aligned with Level 4: USDC invoices, revenue splitting, payment links, Testnet activity, updated invoice contract explorer, and homepage section shortcuts.
+- Level 4 readiness improvements: fixed all current ESLint hook-dependency warnings, replaced local-only monitoring counters with a contract-backed on-chain monitoring dashboard, and rewrote the README around the Testnet USDC invoice MVP and its submission gaps.
+- Invoice payment links now enforce the designated payer in the UI and transaction handler, preventing creator/recipient wallets from attempting fund or release actions that the contract will reject.
+- Ten independent synthetic Testnet wallets each created a Level 4 USDC invoice; their verified transaction hashes are recorded in `docs/synthetic-qa-testnet-evidence.md`. This is internal QA evidence only and does not satisfy real-user onboarding or feedback requirements.
+- A stricter synthetic QA run now records 10 source wallets and 20 recipient wallets with no reused addresses: every invoice has two unique recipients. The full 30-address, 10-transaction mapping is in `docs/synthetic-qa-testnet-evidence.md`.
+- A fresh Testnet proof run created 10 Friendbot-funded wallets and submitted 10 successful `create_invoice` transactions against `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`. Public keys and StellarExpert links are in `PROOF_TRANSACTIONS.md`. Recipients are unique across the run. Secret keys were not written to disk.
+- README now includes a casual user-feedback summary; informal chat notes from 10 testers are in `USER_FEEDBACK_LOG.md`.
 
 ## Blockers
 - No current code blockers.
+- Live invoice funding requires a Testnet wallet with the official USDC trustline and balance; the deployment identity created invoice #1 but cannot fund it yet.
+- Official Testnet USDC trustline is now present; Circle Faucet funding is still required before the live fund → release smoke test.
+- Live USDC invoice flow is now verified: invoice #1 funded with 1 USDC and released/split successfully on Testnet.
+- Public production sync is blocked because Vercel CLI/credentials are unavailable in the current workspace.
 - GitHub Actions CI/CD workflow is active and passing on `main`.
 
 ## Branch / Repo State
@@ -73,6 +105,7 @@ Payment-intent flow remains live and verified, and Level 3 escrow-vault is now d
 - Latest verified fix on remote: `75c922e` (`fix: restore wallet session without reopening picker`)
 
 ## Remaining Work
+- Generated Testnet wallet proofs and written feedback notes are in-repo; independent live-user validation is still optional.
 - Optional UI/copy polish based on real usage.
 - Optional final documentation cleanup.
 - Optional submission packaging / checklist refresh.

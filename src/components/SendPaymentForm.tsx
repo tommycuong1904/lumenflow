@@ -9,11 +9,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { AddressBook } from "@/components/AddressBook";
 import { getEscrowVaultConfig, getPaymentIntentConfig } from "@/lib/stellar/contract";
 import type { SendFormState, TxState, WalletState } from "@/lib/stellar/types";
 import { cn } from "@/lib/utils";
+import { PaymentReviewModal } from "@/components/PaymentReviewModal";
 
 type SendPaymentFormProps = {
   wallet: WalletState;
@@ -60,12 +60,13 @@ export function SendPaymentForm({
     : "Connect your Stellar wallet on Testnet before reviewing or sending a payment.";
 
   return (
+    <>
     <Card className="rounded-3xl border border-border/80 bg-card/90 shadow-[var(--surface-shadow-card)] backdrop-blur-sm">
       <CardHeader className="space-y-2 px-6 pt-6 pb-0 sm:px-7">
         <Badge variant="outline" className="w-fit border-primary/20 bg-primary/8 px-3 py-1 text-[11px] tracking-[0.24em] text-primary uppercase">
           Payment
         </Badge>
-        <CardTitle className="text-2xl font-semibold text-foreground">Send XLM on Testnet</CardTitle>
+        <CardTitle className="text-2xl font-semibold text-foreground">Send XLM</CardTitle>
         <CardDescription className="max-w-xl text-sm leading-6 text-muted-foreground">
           Choose how you want to send on Testnet: use Native transfer for a direct XLM payment, Contract mode for an onchain payment intent, or Escrow mode for a live Level 3 escrow flow.
         </CardDescription>
@@ -179,16 +180,8 @@ export function SendPaymentForm({
             </div>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="payment-notes" className="text-sm font-medium text-foreground">
-              Payment notes
-            </Label>
-            <Textarea
-              id="payment-notes"
-              value={paymentNotes}
-              readOnly
-              className="min-h-24 resize-none rounded-2xl border-border bg-secondary/35 text-sm leading-6 text-muted-foreground"
-            />
+          <div className="rounded-2xl border border-border/70 bg-secondary/25 px-4 py-3 text-sm leading-6 text-muted-foreground">
+            <span className="font-medium text-foreground">Next step: </span>{paymentNotes}
           </div>
         </div>
 
@@ -236,55 +229,10 @@ export function SendPaymentForm({
             ) : null}
           </div>
 
-          {isConfirming ? (
-            <div className="space-y-4 rounded-2xl border border-primary/15 bg-primary/6 px-4 py-4 sm:px-5">
-              <div className="grid gap-3 grid-cols-1">
-                <div className="rounded-2xl border border-border/70 bg-background/60 px-4 py-3">
-                  <p className="text-[11px] uppercase tracking-[0.24em] text-muted-foreground">Recipient</p>
-                  <p className="mt-2 break-all text-sm font-medium text-foreground">{form.recipient.trim()}</p>
-                </div>
-                <div className="rounded-2xl border border-border/70 bg-background/60 px-4 py-3">
-                  <p className="text-[11px] uppercase tracking-[0.24em] text-muted-foreground">Amount</p>
-                  <p className="mt-2 text-sm font-medium text-foreground">{form.amount.trim()} XLM</p>
-                </div>
-                <div className="rounded-2xl border border-border/70 bg-background/60 px-4 py-3">
-                  <p className="text-[11px] uppercase tracking-[0.24em] text-muted-foreground">Memo</p>
-                  <p className="mt-2 break-words text-sm font-medium text-foreground">{form.memo.trim() || "No memo"}</p>
-                </div>
-                <div className="rounded-2xl border border-border/70 bg-background/60 px-4 py-3">
-                  <p className="text-[11px] uppercase tracking-[0.24em] text-muted-foreground">Mode</p>
-                  <p className="mt-2 text-sm font-medium text-foreground">{form.mode === "escrow" ? "Escrow" : form.mode === "contract" ? "Contract" : "Native transfer"}</p>
-                </div>
-              </div>
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onCancelConfirmation}
-                  disabled={isBusy}
-                  size="lg"
-                  className="w-full rounded-full border-border bg-background/60 px-5 text-foreground hover:bg-background sm:w-auto"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  onClick={onConfirm}
-                  disabled={isBusy}
-                  size="lg"
-                  className="w-full rounded-full bg-primary px-5 text-primary-foreground hover:bg-[#7c3aed] sm:w-auto"
-                >
-                  {tx.status === "signing"
-                    ? "Awaiting signature..."
-                    : tx.status === "submitting"
-                      ? "Submitting..."
-                      : "Confirm & sign"}
-                </Button>
-              </div>
-            </div>
-          ) : null}
         </div>
       </CardContent>
     </Card>
+    <PaymentReviewModal form={form} tx={tx} open={isConfirming} onCancel={onCancelConfirmation} onConfirm={onConfirm} />
+    </>
   );
 }

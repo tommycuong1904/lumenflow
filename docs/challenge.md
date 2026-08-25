@@ -281,3 +281,69 @@ Ensure your project meets all requirements before submitting.
   - CI/CD pipeline running
   - Test output with 3+ passing tests
 - Demo video link (1–2 minutes)
+
+# Level 4 – Production MVP Submission
+
+## Submission Checklist
+
+Ensure your project meets all requirements before submitting.
+
+### Required
+
+- Public GitHub repository
+- README with complete documentation
+- Minimum 15+ meaningful commits
+- Live demo link
+- Contract deployment address
+- Screenshots showing:
+  - Product UI
+  - Mobile responsive design
+  - Analytics or monitoring setup
+- Demo video link
+- Proof of 10+ user wallet interactions
+- Basic user feedback summary
+- Submit your GitHub repository link below before the monthly deadline.
+- Choose a submission period
+
+---
+
+## Requirements
+
+Your project must include all items below to successfully complete Level 4.
+
+### Production MVP
+
+- Build a fully functional production-ready MVP
+- Stable frontend and smart contract architecture
+- Mobile responsive UI
+- Proper loading states and error handling
+
+### User Onboarding
+
+- Minimum 10 real users onboarded
+- Proof of wallet interactions required
+- Basic user feedback collection mandatory
+
+### Product Quality
+
+- Production deployment required
+- Monitoring and analytics integration
+- Optimized user experience
+- Proper project structure and documentation
+
+### Technical Standards
+
+- Smart contracts deployed on Stellar testnet
+- Minimum 15+ meaningful commits
+- Public GitHub repository required
+
+### Demo & Review
+
+- Live demo video showcasing complete functionality
+
+#### Team Review
+
+- Technical complexity
+- Product quality
+- Architecture quality
+- Real-world usefulness

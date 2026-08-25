@@ -2,6 +2,7 @@ import { SOROBAN_RPC_URL } from "./constants";
 
 export const PAYMENT_INTENT_CONTRACT_ID = process.env.NEXT_PUBLIC_PAYMENT_INTENT_CONTRACT_ID ?? "";
 export const ESCROW_VAULT_CONTRACT_ID = process.env.NEXT_PUBLIC_ESCROW_VAULT_CONTRACT_ID ?? "";
+export const INVOICE_TOKEN_CONTRACT_ID = process.env.NEXT_PUBLIC_INVOICE_TOKEN_CONTRACT_ID ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 export const PAYMENT_INTENT_RPC_URL = process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ?? SOROBAN_RPC_URL;
 
 export type PaymentIntentStatus = "pending" | "completed" | "cancelled";
@@ -27,6 +28,33 @@ export type CreateEscrowVaultInput = {
   memo: string;
 };
 
+export type InvoiceRecipient = {
+  address: string;
+  basisPoints: number;
+};
+
+export type CreateInvoiceInput = {
+  payer: string;
+  totalAmount: string;
+  recipients: InvoiceRecipient[];
+  memo: string;
+};
+
+export type InvoiceStatus = "created" | "funded" | "released";
+
+export type InvoiceRecord = {
+  id: string;
+  creator: string;
+  payer: string;
+  token: string;
+  totalAmount: string;
+  recipients: InvoiceRecipient[];
+  memo: string;
+  status: InvoiceStatus;
+  createdAt: number;
+  updatedAt: number;
+};
+
 export type EscrowVaultStatus = "created" | "released" | "refunded";
 
 export type EscrowVaultRecord = {
@@ -42,7 +70,7 @@ export type EscrowVaultRecord = {
 
 export type EscrowContractEvent = {
   id: string;
-  type: "created" | "released" | "refunded" | "unknown";
+  type: "created" | "funded" | "released" | "refunded" | "unknown";
   escrowId: string;
   payer: string;
   payee: string;
@@ -77,5 +105,18 @@ export function getEscrowVaultConfig() {
     contractId,
     rpcUrl,
     ready: contractId.length > 0 && rpcUrl.length > 0,
+  };
+}
+
+export function getInvoiceConfig() {
+  const contractId = ESCROW_VAULT_CONTRACT_ID.trim();
+  const tokenId = INVOICE_TOKEN_CONTRACT_ID.trim();
+  const rpcUrl = PAYMENT_INTENT_RPC_URL.trim();
+
+  return {
+    contractId,
+    tokenId,
+    rpcUrl,
+    ready: contractId.length > 0 && tokenId.length > 0 && rpcUrl.length > 0,
   };
 }

@@ -1,14 +1,45 @@
-import { BASE_FEE, Contract, Networks, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, BASE_FEE, Contract, Horizon, Networks, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 
-import type { CreateEscrowVaultInput, CreatePaymentIntentInput, EscrowContractEvent, EscrowVaultRecord, PaymentIntentRecord } from "./contract";
-import { getEscrowVaultConfig, getPaymentIntentConfig } from "./contract";
-import { buildCreateEscrowVaultArgs, buildCreatePaymentIntentArgs, buildRefundEscrowVaultArgs, buildReleaseEscrowVaultArgs } from "./contract-payload";
+import type { CreateEscrowVaultInput, CreateInvoiceInput, CreatePaymentIntentInput, EscrowContractEvent, EscrowVaultRecord, InvoiceRecord, PaymentIntentRecord } from "./contract";
+import { getEscrowVaultConfig, getInvoiceConfig, getPaymentIntentConfig } from "./contract";
+import { HORIZON_URL } from "./constants";
+import { buildCreateEscrowVaultArgs, buildCreateInvoiceArgs, buildCreatePaymentIntentArgs, buildFundInvoiceArgs, buildRefundEscrowVaultArgs, buildReleaseEscrowVaultArgs, buildReleaseInvoiceArgs } from "./contract-payload";
 
 export type ContractSubmitStatus = "missing_contract" | "pending" | "success" | "error";
 
 export function createSorobanRpcServer() {
   const { rpcUrl } = getPaymentIntentConfig();
   return new rpc.Server(rpcUrl);
+}
+
+export async function getInvoiceTokenBalance(publicKey: string) {
+  const { tokenId, ready } = getInvoiceConfig();
+  if (!ready) throw new Error("Invoice token is not configured.");
+
+  const server = createSorobanRpcServer();
+  const horizonAccount = await new Horizon.Server(HORIZON_URL).loadAccount(publicKey);
+  const classicUsdc = horizonAccount.balances.find(
+    (balance) => "asset_code" in balance && balance.asset_code === "USDC",
+  );
+  if (classicUsdc && "balance" in classicUsdc) {
+    return classicUsdc.balance;
+  }
+  const sourceAccount = horizonAccount;
+  const token = new Contract(tokenId);
+  const transaction = new TransactionBuilder(sourceAccount, {
+    fee: BASE_FEE,
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(token.call("balance", new Address(publicKey).toScVal()))
+    .setTimeout(30)
+    .build();
+  const simulation = await server.simulateTransaction(transaction);
+
+  if ("error" in simulation || !simulation.result?.retval) {
+    throw new Error("Could not read the Testnet USDC balance.");
+  }
+
+  return formatTokenAmount(scValToNative(simulation.result.retval) as bigint | number | string);
 }
 
 export async function getSorobanLatestLedger() {
@@ -128,6 +159,51 @@ export async function createRefundEscrowVaultTransactionXdr(sourcePublicKey: str
 
   const prepared = await server.prepareTransaction(tx);
   return prepared.toXDR();
+}
+
+export async function createInvoiceTransactionXdr(sourcePublicKey: string, input: CreateInvoiceInput) {
+  const { contractId, tokenId, ready } = getInvoiceConfig();
+  if (!ready) throw new Error("Invoice contract or token is not configured.");
+
+  const server = createSorobanRpcServer();
+  const sourceAccount = await server.getAccount(sourcePublicKey);
+  const contract = new Contract(contractId);
+  const tx = new TransactionBuilder(sourceAccount, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    .addOperation(contract.call("create_invoice", ...buildCreateInvoiceArgs(sourcePublicKey, tokenId, input)))
+    .setTimeout(30)
+    .build();
+
+  return (await server.prepareTransaction(tx)).toXDR();
+}
+
+export async function createFundInvoiceTransactionXdr(sourcePublicKey: string, invoiceId: string, amount: string) {
+  const { contractId, ready } = getInvoiceConfig();
+  if (!ready) throw new Error("Invoice contract or token is not configured.");
+
+  const server = createSorobanRpcServer();
+  const sourceAccount = await server.getAccount(sourcePublicKey);
+  const contract = new Contract(contractId);
+  const tx = new TransactionBuilder(sourceAccount, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    .addOperation(contract.call("fund_invoice", ...buildFundInvoiceArgs(invoiceId, sourcePublicKey, amount)))
+    .setTimeout(30)
+    .build();
+
+  return (await server.prepareTransaction(tx)).toXDR();
+}
+
+export async function createReleaseInvoiceTransactionXdr(sourcePublicKey: string, invoiceId: string) {
+  const { contractId, ready } = getInvoiceConfig();
+  if (!ready) throw new Error("Invoice contract or token is not configured.");
+
+  const server = createSorobanRpcServer();
+  const sourceAccount = await server.getAccount(sourcePublicKey);
+  const contract = new Contract(contractId);
+  const tx = new TransactionBuilder(sourceAccount, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    .addOperation(contract.call("confirm_and_release", ...buildReleaseInvoiceArgs(invoiceId, sourcePublicKey)))
+    .setTimeout(30)
+    .build();
+
+  return (await server.prepareTransaction(tx)).toXDR();
 }
 
 const TRANSACTION_POLL_INTERVAL_MS = 1500;
@@ -274,6 +350,61 @@ export async function getEscrowVaultRecord(id: string) {
   return normalizeEscrowVaultRecord(response.result);
 }
 
+function normalizeInvoiceRecord(value: unknown): InvoiceRecord {
+  const raw = value as {
+    id: bigint | number | string;
+    creator: string;
+    payer: string;
+    token: string;
+    total_amount: bigint | number | string;
+    recipients: Array<{ address: string; basis_points: number }>;
+    memo: string;
+    status: unknown;
+    created_at: bigint | number | string;
+    updated_at: bigint | number | string;
+  };
+
+  return {
+    id: String(raw.id),
+    creator: String(raw.creator),
+    payer: String(raw.payer),
+    token: String(raw.token),
+    totalAmount: formatTokenAmount(raw.total_amount),
+    recipients: (raw.recipients ?? []).map((recipient) => ({
+      address: String(recipient.address),
+      basisPoints: Number(recipient.basis_points),
+    })),
+    memo: String(raw.memo ?? ""),
+    status: normalizeContractStatus(raw.status).toLowerCase() as InvoiceRecord["status"],
+    createdAt: Number(raw.created_at),
+    updatedAt: Number(raw.updated_at),
+  };
+}
+
+export async function getInvoiceRecord(id: string) {
+  const { contractId, ready } = getInvoiceConfig();
+  if (!ready) return null;
+
+  const server = createSorobanRpcServer();
+  const response = await server.queryContract(contractId, "get_invoice", { id: Number(id) }, Networks.TESTNET);
+  return normalizeInvoiceRecord(response.result);
+}
+
+export async function getInvoiceCount() {
+  const { contractId, ready } = getInvoiceConfig();
+  if (!ready) return null;
+  const server = createSorobanRpcServer();
+  const response = await server.queryContract(contractId, "get_invoice_count", {}, Networks.TESTNET);
+  const result = response.result;
+  if (typeof result === "number" || typeof result === "bigint" || typeof result === "string") {
+    return Number(result);
+  }
+  if (result && typeof result === "object" && "switch" in result && typeof result.switch === "function") {
+    return Number(scValToNative(result));
+  }
+  return Number(result ?? 0);
+}
+
 function parseScValSafely(val: unknown): unknown {
   if (!val) return null;
   if (typeof val === "string") {
@@ -299,6 +430,7 @@ function parseRawEscrowEvent(rawEvent: rpc.Api.EventResponse, idx: number): Escr
       const parsedTopics = rawEvent.topic.map((t) => parseScValSafely(t));
       if (parsedTopics[0]) {
         topicName = String(parsedTopics[0]).toLowerCase();
+        topicName = ({ invcreate: "created", invfund: "funded", invrel: "released" } as Record<string, string>)[topicName] ?? topicName;
       }
       if (parsedTopics[1] !== undefined) {
         eventEscrowId = String(parsedTopics[1]);
@@ -328,7 +460,7 @@ function parseRawEscrowEvent(rawEvent: rpc.Api.EventResponse, idx: number): Escr
 
   return {
     id: `${rawEvent.txHash}-${idx}`,
-    type: (["created", "released", "refunded"].includes(topicName) ? topicName : "unknown") as EscrowContractEvent["type"],
+    type: (["created", "funded", "released", "refunded"].includes(topicName) ? topicName : "unknown") as EscrowContractEvent["type"],
     escrowId,
     payer,
     payee,

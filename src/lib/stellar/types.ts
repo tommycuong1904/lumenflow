@@ -11,6 +11,8 @@ export type WalletState = {
 };
 export type BalanceState = {
   xlm: string | null;
+  usdc: string | null;
+  usdcAvailable: boolean;
   funded: boolean;
   loading: boolean;
   error: string | null;

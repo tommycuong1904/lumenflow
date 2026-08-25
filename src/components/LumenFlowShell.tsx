@@ -1,11 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { NETWORK_PASSPHRASE } from "@/lib/stellar/constants";
+import { getXlmBalance } from "@/lib/stellar/horizon";
+import { getInvoiceTokenBalance } from "@/lib/stellar/contract-rpc";
 import { connectWallet, disconnectWallet } from "@/lib/stellar/wallet";
-import type { WalletState } from "@/lib/stellar/types";
+import type { BalanceState, WalletState } from "@/lib/stellar/types";
 
 const WALLET_SESSION_KEY = "lumenflow_wallet_session";
 
@@ -29,6 +31,8 @@ const initialWalletState: WalletState = {
 
 type WalletContextValue = {
   wallet: WalletState;
+  balance: BalanceState;
+  refreshBalance: () => Promise<void>;
   connectWallet: () => Promise<void>;
   disconnectWallet: () => void;
   clearWalletError: () => void;
@@ -46,6 +50,25 @@ export function useLumenFlowWallet() {
 
 export function LumenFlowShell({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<WalletState>(initialWalletState);
+  const [balance, setBalance] = useState<BalanceState>({ xlm: null, usdc: null, usdcAvailable: false, funded: false, loading: false, error: null });
+
+  const refreshBalance = useCallback(async () => {
+    if (!wallet.publicKey) return;
+    setBalance((current) => ({ ...current, loading: true, error: null }));
+    try {
+      const [xlmResult, usdcResult] = await Promise.allSettled([getXlmBalance(wallet.publicKey), getInvoiceTokenBalance(wallet.publicKey)]);
+      const xlm = xlmResult.status === "fulfilled" ? xlmResult.value : { xlm: null, funded: false };
+      const usdc = usdcResult.status === "fulfilled" ? usdcResult.value : null;
+      setBalance({ xlm: xlm.xlm, usdc, usdcAvailable: usdc !== null, funded: xlm.funded, loading: false, error: null });
+    } catch {
+      setBalance((current) => ({ ...current, loading: false, error: "Could not refresh the Testnet balance right now." }));
+    }
+  }, [wallet.publicKey]);
+
+  useEffect(() => {
+    if (wallet.publicKey) void refreshBalance();
+    else setBalance({ xlm: null, usdc: null, usdcAvailable: false, funded: false, loading: false, error: null });
+  }, [refreshBalance, wallet.publicKey]);
 
   useEffect(() => {
     const rawSession = window.localStorage.getItem(WALLET_SESSION_KEY);
@@ -157,11 +180,13 @@ export function LumenFlowShell({ children }: { children: ReactNode }) {
   const value = useMemo<WalletContextValue>(
     () => ({
       wallet,
+      balance,
+      refreshBalance,
       connectWallet: handleConnect,
       disconnectWallet: handleDisconnect,
       clearWalletError,
     }),
-    [wallet],
+    [balance, refreshBalance, wallet],
   );
 
   return (

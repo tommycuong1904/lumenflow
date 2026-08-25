@@ -1,0 +1,83 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { CreateInvoiceInput, InvoiceRecipient } from "@/lib/stellar/contract";
+import { trackProductEvent } from "@/lib/analytics";
+
+type InvoiceBuilderProps = {
+  creatorAddress: string | null;
+  tokenConfigured: boolean;
+  busy: boolean;
+  onCreate: (input: CreateInvoiceInput) => Promise<void>;
+};
+
+const emptyRecipient = (): InvoiceRecipient => ({ address: "", basisPoints: 0 });
+
+export function InvoiceBuilder({ creatorAddress, tokenConfigured, busy, onCreate }: InvoiceBuilderProps) {
+  const [payer, setPayer] = useState("");
+  const [totalAmount, setTotalAmount] = useState("");
+  const [memo, setMemo] = useState("");
+  const [recipients, setRecipients] = useState<InvoiceRecipient[]>([emptyRecipient(), emptyRecipient()]);
+  const [error, setError] = useState<string | null>(null);
+  const totalBasisPoints = recipients.reduce((sum, recipient) => sum + Number(recipient.basisPoints || 0), 0);
+
+  function updateRecipient(index: number, patch: Partial<InvoiceRecipient>) {
+    setRecipients((current) => current.map((recipient, recipientIndex) => recipientIndex === index ? { ...recipient, ...patch } : recipient));
+  }
+
+  async function submit() {
+    setError(null);
+    if (!creatorAddress) return setError("Connect the agency wallet before creating an invoice.");
+    if (!tokenConfigured) return setError("The Testnet payment token is not configured.");
+    if (!payer.trim() || !totalAmount.trim()) return setError("Enter the client address and invoice amount.");
+    if (recipients.some((recipient) => !recipient.address.trim() || recipient.basisPoints <= 0)) return setError("Enter a valid address and share for every recipient.");
+    if (totalBasisPoints !== 10_000) return setError("Recipient shares must total exactly 100%.");
+
+    trackProductEvent("invoice_create_started");
+    await onCreate({ payer: payer.trim(), totalAmount: totalAmount.trim(), recipients, memo: memo.trim() });
+  }
+
+  return (
+    <Card className="rounded-3xl border border-border/80 bg-card/90 shadow-[var(--surface-shadow-card)] backdrop-blur-sm">
+      <CardHeader className="px-6 pt-6 pb-0 sm:px-7">
+        <CardTitle className="text-2xl font-semibold">Create an invoice</CardTitle>
+        <CardDescription className="leading-6">Create a Testnet invoice and define how the client payment will be split after completion.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5 px-6 pt-6 pb-6 sm:px-7">
+        <div className="grid gap-2">
+          <Label htmlFor="invoice-payer">Client / payer address</Label>
+          <Input id="invoice-payer" value={payer} onChange={(event) => setPayer(event.target.value)} placeholder="G..." className="h-12 rounded-2xl" />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="invoice-total">Total amount (Testnet USDC)</Label>
+          <Input id="invoice-total" value={totalAmount} onChange={(event) => setTotalAmount(event.target.value)} placeholder="100" inputMode="decimal" className="h-12 rounded-2xl" />
+        </div>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label>Recipients</Label>
+            <span className={totalBasisPoints === 10_000 ? "text-xs text-emerald-400" : "text-xs text-muted-foreground"}>{(totalBasisPoints / 100).toFixed(2)}%</span>
+          </div>
+          {recipients.map((recipient, index) => (
+            <div className="grid gap-3 sm:grid-cols-[1fr_130px]" key={index}>
+              <Input value={recipient.address} onChange={(event) => updateRecipient(index, { address: event.target.value })} placeholder={`Recipient ${index + 1} address`} className="h-11 rounded-2xl" />
+              <Input value={recipient.basisPoints ? String(recipient.basisPoints / 100) : ""} onChange={(event) => updateRecipient(index, { basisPoints: Math.round(Number(event.target.value || 0) * 100) })} placeholder="Share %" inputMode="decimal" className="h-11 rounded-2xl" />
+            </div>
+          ))}
+          {recipients.length < 3 ? <Button type="button" variant="outline" onClick={() => setRecipients((current) => [...current, emptyRecipient()])} className="rounded-full">Add recipient</Button> : null}
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="invoice-memo">Description</Label>
+          <Input id="invoice-memo" value={memo} onChange={(event) => setMemo(event.target.value)} placeholder="Website milestone" className="h-12 rounded-2xl" />
+        </div>
+        {error ? <p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p> : null}
+        <div className="flex justify-end pt-1">
+          <Button type="button" onClick={() => void submit()} disabled={busy} className="w-auto rounded-full px-5" size="lg">{busy ? "Creating invoice..." : "Create invoice"}</Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
