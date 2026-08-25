@@ -57,7 +57,9 @@ export function TransactionStatusModal({ tx, open, onOpenChange }: Props) {
                 <h2 className="text-lg font-medium text-gray-900 dark:text-gray-100">Scan QR Code</h2>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setQrOpen(false)} aria-label="Close QR modal" className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">×</Button>
               </div>
-              <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(tx.hash)}`} alt="QR code" className="mx-auto" />
+                 {tx.hash ? (
+                   <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(tx.hash)}`} alt="QR code" className="mx-auto" />
+                 ) : null}
             </div>
           </div>
         )}
