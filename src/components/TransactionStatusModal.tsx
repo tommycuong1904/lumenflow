@@ -12,7 +12,7 @@ type Props = { tx: TxState; open: boolean; onOpenChange: (open: boolean) => void
 const labels: Record<TxState["status"], string> = { idle: "Ready", validating: "Preparing transaction", signing: "Awaiting wallet signature", submitting: "Confirming on Stellar", success: "Transaction confirmed", error: "Transaction failed" };
 const steps: TxState["status"][] = ["validating", "signing", "submitting", "success"];
 
-function explorer(hash: string) { return `https://stellar.expert/explorer/testnet/tx/${hash}`; }
+function explorer(hash: string | null) { return hash ? `https://stellar.expert/explorer/testnet/tx/${hash}` : "#"; }
 
 export function TransactionStatusModal({ tx, open, onOpenChange }: Props) {
   const [qrOpen, setQrOpen] = useState(false);
@@ -58,7 +58,7 @@ export function TransactionStatusModal({ tx, open, onOpenChange }: Props) {
                 <Button type="button" variant="ghost" size="sm" onClick={() => setQrOpen(false)} aria-label="Close QR modal" className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">×</Button>
               </div>
                  {tx.hash ? (
-                   <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(tx.hash)}`} alt="QR code" className="mx-auto" />
+                    <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(tx.hash!)}`} alt="QR code" className="mx-auto" />
                  ) : null}
             </div>
           </div>
