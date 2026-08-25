@@ -91,7 +91,7 @@ The suite covers frontend validation/event helpers plus Rust invoice state, fund
 
 - **Public Repository:** https://github.com/tommycuong1904/lumenflow
 - **Live Demo App:** https://lumenflow-one.vercel.app/
-- **Demo Video:** [Thêm link Video Youtube/Loom của bạn vào đây]
+- **Demo Video:** https://drive.google.com/file/d/1ePnELRu5OprYKeSfEIrNo3LM49rzdylF/view
 - **Smart Contract (Testnet):** `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`
 
 ### 📋 Evidence & Documentation Checklist
@@ -100,6 +100,21 @@ The suite covers frontend validation/event helpers plus Rust invoice state, fund
 - [x] **Basic User Feedback Summary:** [`USER_FEEDBACK_LOG.md`](./docs/USER_FEEDBACK_LOG.md)
 - [x] **Production Deployment & Analytics Setup:** Integrated on Live App
 - [x] **Mobile Responsive UI & Error Handling:** Verified
+- [x] **UI Screenshots & Flow Walkthrough:** [`/docs/screenshots/`](./docs/screenshots/)
+
+## 📸 Screenshots & UI Showcase
+
+| 1. Create Invoice Form | 2. Wallet Signing (Freighter) |
+| :---: | :---: |
+| ![Create Invoice](./docs/screenshots/1_create_invoice.png) | ![Wallet Signing](./docs/screenshots/2_click_create_invoice.png) |
+
+| 3. Confirming on Stellar | 4. Transaction Confirmed & QR Code |
+| :---: | :---: |
+| ![Confirming on Stellar](./docs/screenshots/3_confirm_on_stellar.png) | ![Transaction Confirmed](./docs/screenshots/4_transaction_confirmed.png) |
+
+| 5. Mobile Responsive Layout |
+| :---: |
+| <img src="./docs/screenshots/5_reponsive_mobile.png" alt="Mobile Responsive" width="400"/> |
 
 ## Known limitations
 
