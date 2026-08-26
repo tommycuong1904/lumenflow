@@ -96,7 +96,7 @@ Level 4 has passed. Level 5 work has started on branch `level-5-blue-belt`, focu
 - Level 5 Phase 1 validation passed: `npm run lint`, `npm run build`, and `git diff --check`.
 - Added a Vercel frontend CD workflow triggered by `main`, with production build, prebuilt deployment, and live URL verification.
 - Frontend CD now waits for a successful `LumenFlow CI/CD Pipeline` run on `main` before deploying, while retaining manual dispatch for approved releases.
-- Frontend CD uses Vercel project/org environment variables directly and no longer runs `vercel link`, matching Vercel's non-interactive CI workflow.
+- Frontend CD uses a protected Vercel Deploy Hook after CI success, avoiding static Vercel CLI token authentication while retaining explicit GitHub Actions deployment evidence.
 - Added a protected manual Soroban Testnet CD workflow for payment-intent and escrow-vault deployments, with GitHub Actions summaries for contract IDs.
 - Added deployment documentation covering required secrets, contract/frontend synchronization, verification, and rollback.
 - Added `deployments/testnet.json` as the reviewed Testnet deployment manifest for active contract IDs and deployment transactions.
