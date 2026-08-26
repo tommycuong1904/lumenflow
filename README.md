@@ -69,6 +69,11 @@ NEXT_PUBLIC_SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
 NEXT_PUBLIC_PAYMENT_INTENT_CONTRACT_ID=CBAEFZC6GIYE5H7ZDN3JVHH3TDAWBP5VGZCWWH4TDANWUIE2GXQWAGHO
 NEXT_PUBLIC_ESCROW_VAULT_CONTRACT_ID=CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO
 NEXT_PUBLIC_INVOICE_TOKEN_CONTRACT_ID=CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+NEXT_PUBLIC_LEVEL5_FEEDBACK_FORM_URL=
+NEXT_PUBLIC_LEVEL5_FEEDBACK_SHEET_URL=
+NEXT_PUBLIC_LEVEL5_PITCH_DECK_URL=
+NEXT_PUBLIC_LEVEL5_DEMO_VIDEO_URL=
+NEXT_PUBLIC_LEVEL5_COMMIT_LOG_URL=https://github.com/tommycuong1904/lumenflow/commits/main
 ```
 
 ```bash
@@ -86,6 +91,17 @@ npm run build:contracts
 ```
 
 The suite covers frontend validation/event helpers plus Rust invoice state, funding checks, token custody, and 80/20 split tests.
+
+## Continuous deployment
+
+CI runs frontend and contract validation on every supported branch and pull request. Production deployment is defined in GitHub Actions:
+
+- [`deploy-frontend.yml`](./.github/workflows/deploy-frontend.yml) deploys the Next.js app to Vercel after the CI workflow succeeds on `main`.
+- [`deploy-contracts.yml`](./.github/workflows/deploy-contracts.yml) manually deploys selected Soroban contracts to Testnet behind the `stellar-testnet` Environment approval.
+- [`docs/deployment.md`](./docs/deployment.md) documents required secrets, verification, synchronization, and rollback.
+- [`deployments/testnet.json`](./deployments/testnet.json) records the currently verified Testnet contract IDs and deployment transactions.
+
+Contract deployment is intentionally not tied to every frontend commit. A new Soroban deployment can create a new contract ID, so the ID must be verified and synchronized with the Vercel environment before public use.
 
 ## 🚀 Submission Details (Level 4)
 
@@ -164,3 +180,42 @@ We gathered early feedback from 10 test users (mix of desktop and mobile testers
 - **Immediate Iterations:** We have adjusted the toast duration and added clearer error handling for partial payment shares.
 
 > Detailed raw feedback chat log from all 10 testers can be found in [`USER_FEEDBACK_LOG.md`](/docs/USER_FEEDBACK_LOG.md).
+
+## Level 5 - Blue Belt Growth Plan
+
+Level 5 focuses on user growth, product iteration, and pitch/demo readiness. The live app now includes a Growth Validation workspace that can expose the public feedback form, exported response sheet, pitch deck, demo video, and commit log when the corresponding `NEXT_PUBLIC_LEVEL5_*` links are configured.
+
+### User Onboarding Requirement
+
+- Target: onboard 50+ real Testnet users.
+- Required user data: name, email, wallet address, product rating, and written feedback.
+- Collection method: Google Form.
+- Record keeping: export Google Form responses to an Excel-compatible sheet.
+- README evidence: link the exported sheet here once available.
+
+| Level 5 asset | Status | Link |
+| --- | --- | --- |
+| Feedback form | Pending | Add `NEXT_PUBLIC_LEVEL5_FEEDBACK_FORM_URL` |
+| Exported response sheet | Pending | Add `NEXT_PUBLIC_LEVEL5_FEEDBACK_SHEET_URL` |
+| Pitch deck/PPT | Pending | Add `NEXT_PUBLIC_LEVEL5_PITCH_DECK_URL` |
+| Demo video | Pending | Add `NEXT_PUBLIC_LEVEL5_DEMO_VIDEO_URL` |
+| Commit log | Ready | https://github.com/tommycuong1904/lumenflow/commits/main |
+
+### Feedback-Based Improvement Plan
+
+Each Level 5 improvement should be linked to a user feedback theme and a Git commit.
+
+| Feedback theme | Planned improvement | Commit link |
+| --- | --- | --- |
+| Faster first-time onboarding | Add clearer wallet setup and Testnet USDC guidance | Pending |
+| Confidence before signing | Improve transaction preview copy and proof links | Pending |
+| Easier product validation | Keep feedback form, sheet, deck, demo, and proof links in one growth workspace | Pending |
+
+### Pitch Deck Outline
+
+- Problem statement: international payment collection and revenue splitting are still fragmented for freelancers, agencies, and marketplaces.
+- Solution: Stellar Testnet USDC invoices with contract-backed payment links and automatic recipient splits.
+- Market opportunity: cross-border freelancers, small agencies, and marketplace sellers.
+- Architecture: Next.js frontend, Stellar wallet signing, Soroban invoice contract, Testnet USDC token, event streaming, and on-chain monitoring.
+- Growth strategy: onboard 50 Testnet users through freelancer and builder communities, collect structured feedback, then ship visible UX improvements.
+- Future roadmap: richer invoice management, dispute/timeout handling, anchor-backed fiat ramps, production analytics, and mainnet readiness.

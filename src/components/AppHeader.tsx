@@ -11,6 +11,7 @@ const navItems = [
   { href: "/#payment-section", label: "Send XLM" },
   { href: "/#event-stream-section", label: "Activity" },
   { href: "/#analytics-section", label: "On-chain monitoring" },
+  { href: "/#growth-section", label: "Level 5" },
 ] as const;
 
 export function AppHeader() {

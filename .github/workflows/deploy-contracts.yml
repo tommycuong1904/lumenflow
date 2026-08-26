@@ -1,0 +1,91 @@
+name: LumenFlow Soroban Contract CD
+
+on:
+  workflow_dispatch:
+    inputs:
+      contract:
+        description: Contract to deploy to Stellar Testnet
+        required: true
+        type: choice
+        options:
+          - both
+          - payment-intent
+          - escrow-vault
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy Soroban contracts to Testnet
+    runs-on: ubuntu-latest
+    environment: stellar-testnet
+
+    env:
+      STELLAR_ACCOUNT: ${{ secrets.STELLAR_SECRET_KEY }}
+      STELLAR_NETWORK: testnet
+      STELLAR_RPC_URL: https://soroban-testnet.stellar.org
+      RUSTFLAGS: "-C opt-level=z"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+
+      - name: Install Stellar CLI
+        run: cargo install --locked stellar-cli --version 27.1.0
+
+      - name: Validate deployment secret
+        run: test -n "$STELLAR_ACCOUNT" || (echo "Missing STELLAR_SECRET_KEY" && exit 1)
+
+      - name: Run contract tests
+        run: |
+          cargo test --manifest-path contracts/escrow-vault/Cargo.toml
+          cargo test --manifest-path contracts/payment-intent/Cargo.toml
+
+      - name: Build contract WASM
+        run: |
+          cargo build --manifest-path contracts/payment-intent/Cargo.toml --target wasm32v1-none --release
+          cargo build --manifest-path contracts/escrow-vault/Cargo.toml --target wasm32v1-none --release
+
+      - name: Deploy selected contracts
+        env:
+          DEPLOY_TARGET: ${{ inputs.contract }}
+        run: |
+          deploy_contract() {
+            local name="$1"
+            local wasm="$2"
+            local alias="$3"
+            local contract_id
+            contract_id=$(stellar contract deploy \
+              --wasm "$wasm" \
+              --source-account "$STELLAR_ACCOUNT" \
+              --network testnet \
+              --rpc-url "$STELLAR_RPC_URL" \
+              --alias "$alias")
+            echo "### $name" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Contract ID: `$contract_id`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Alias: `$alias`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Network: Stellar Testnet" >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          if [ "$DEPLOY_TARGET" = "both" ] || [ "$DEPLOY_TARGET" = "payment-intent" ]; then
+            deploy_contract "Payment Intent" \
+              "contracts/payment-intent/target/wasm32v1-none/release/payment_intent.wasm" \
+              "payment-intent-ci-testnet"
+          fi
+
+          if [ "$DEPLOY_TARGET" = "both" ] || [ "$DEPLOY_TARGET" = "escrow-vault" ]; then
+            deploy_contract "Escrow Vault" \
+              "contracts/escrow-vault/target/wasm32v1-none/release/escrow_vault.wasm" \
+              "escrow-vault-ci-testnet"
+          fi
+
+      - name: Record deployment metadata
+        run: |
+          echo "Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployment requires frontend environment synchronization before public use." >> "$GITHUB_STEP_SUMMARY"

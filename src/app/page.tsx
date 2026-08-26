@@ -7,6 +7,7 @@ import { SendPaymentForm } from "@/components/SendPaymentForm";
 import { InvoiceBuilder } from "@/components/InvoiceBuilder";
 import { AnalyticsCard } from "@/components/AnalyticsCard";
 import { InvoiceActivity } from "@/components/InvoiceActivity";
+import { GrowthValidationHub } from "@/components/GrowthValidationHub";
 import { TransactionStatusModal } from "@/components/TransactionStatusModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -643,7 +644,7 @@ export default function Home() {
         <div className="relative grid gap-8 px-6 py-8 sm:px-8 lg:grid-cols-[1.4fr_0.8fr] lg:px-10 lg:py-10">
           <div className="space-y-5">
             <Badge variant="outline" className="border-primary/20 bg-primary/8 px-3 py-1 text-[11px] tracking-[0.18em] text-primary uppercase">
-              Level 4 Production MVP · Stellar Testnet
+              Level 5 Blue Belt · Stellar Testnet
             </Badge>
             <div className="space-y-4">
               <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
@@ -851,6 +852,8 @@ export default function Home() {
       <section id="analytics-section" className="order-7 mt-8 scroll-mt-20">
         <AnalyticsCard refreshTrigger={eventRefreshTrigger} />
       </section>
+
+      <GrowthValidationHub />
     </main>
   );
 }

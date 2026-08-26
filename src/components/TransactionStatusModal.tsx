@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { QrCode } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { TxState } from "@/lib/stellar/types";
@@ -58,7 +59,9 @@ export function TransactionStatusModal({ tx, open, onOpenChange }: Props) {
                 <Button type="button" variant="ghost" size="sm" onClick={() => setQrOpen(false)} aria-label="Close QR modal" className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">×</Button>
               </div>
                  {tx.hash ? (
-                    <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(tx.hash!)}`} alt="QR code" className="mx-auto" />
+                    <div className="mx-auto w-fit rounded-xl bg-white p-3">
+                      <QRCodeSVG value={tx.hash} size={200} level="M" />
+                    </div>
                  ) : null}
             </div>
           </div>
