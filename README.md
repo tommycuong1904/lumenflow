@@ -96,7 +96,7 @@ The suite covers frontend validation/event helpers plus Rust invoice state, fund
 
 CI runs frontend and contract validation on every supported branch and pull request. Production deployment is defined in GitHub Actions:
 
-- [`deploy-frontend.yml`](./.github/workflows/deploy-frontend.yml) deploys the Next.js app to Vercel after the CI workflow succeeds on `main`.
+- [`deploy-frontend.yml`](./.github/workflows/deploy-frontend.yml) triggers a protected Vercel Deploy Hook after the CI workflow succeeds on `main`.
 - [`deploy-contracts.yml`](./.github/workflows/deploy-contracts.yml) manually deploys selected Soroban contracts to Testnet behind the `stellar-testnet` Environment approval.
 - [`docs/deployment.md`](./docs/deployment.md) documents required secrets, verification, synchronization, and rollback.
 - [`deployments/testnet.json`](./deployments/testnet.json) records the currently verified Testnet contract IDs and deployment transactions.

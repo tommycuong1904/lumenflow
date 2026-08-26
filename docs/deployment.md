@@ -12,11 +12,9 @@ The currently verified Testnet contract IDs and deployment transactions are reco
 
 The `vercel-production` GitHub Environment must contain:
 
-- `VERCEL_TOKEN`
-- `VERCEL_ORG_ID`
-- `VERCEL_PROJECT_ID`
+- `VERCEL_DEPLOY_HOOK`
 
-The public Stellar and Level 5 environment variables remain configured in Vercel. `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` allow the Vercel CLI to identify the project directly in CI, so the workflow does not run interactive project linking. It performs a production build, creates a prebuilt Vercel artifact, deploys it, and checks the resulting URL with a HEAD request.
+The public Stellar and Level 5 environment variables remain configured in Vercel. The workflow performs a production build, triggers the protected Vercel Deploy Hook for `main`, and checks the production URL with a HEAD request. Deploy Hooks are Vercel-generated secret URLs, so they must be stored only as GitHub Environment secrets.
 
 ### Soroban contracts
 
@@ -35,7 +33,7 @@ After an approved contract deployment, update `deployments/testnet.json` and `do
 ## Safe deployment sequence
 
 1. Open a pull request and wait for the CI workflow to pass.
-2. Merge to `main` to trigger the Vercel frontend deployment.
+2. Merge to `main` to trigger the Vercel frontend deployment hook.
 3. Deploy contracts manually only when a new contract version is required.
 4. Record the new contract IDs and deployment transactions in `docs/progress.md`.
 5. Update the Vercel public contract environment variables if the IDs changed.
