@@ -16,7 +16,7 @@ The `vercel-production` GitHub Environment must contain:
 - `VERCEL_ORG_ID`
 - `VERCEL_PROJECT_ID`
 
-The public Stellar and Level 5 environment variables remain configured in Vercel. The workflow performs a production build, creates a prebuilt Vercel artifact, deploys it, and checks the resulting URL with a HEAD request.
+The public Stellar and Level 5 environment variables remain configured in Vercel. `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` allow the Vercel CLI to identify the project directly in CI, so the workflow does not run interactive project linking. It performs a production build, creates a prebuilt Vercel artifact, deploys it, and checks the resulting URL with a HEAD request.
 
 ### Soroban contracts
 
