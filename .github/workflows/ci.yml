@@ -2,7 +2,7 @@ name: LumenFlow CI/CD Pipeline
 
 on:
   push:
-    branches: ["main", "feat/**", "feature/**", "level3/**"]
+    branches: ["main", "feat/**", "feature/**", "level3/**", "level-5/**", "level-5-*"]
   pull_request:
     branches: ["main"]
 

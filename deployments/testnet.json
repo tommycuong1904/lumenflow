@@ -1,0 +1,22 @@
+{
+  "network": "stellar-testnet",
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "updated_at": "2026-08-26",
+  "contracts": {
+    "payment-intent": {
+      "contract_id": "CBAEFZC6GIYE5H7ZDN3JVHH3TDAWBP5VGZCWWH4TDANWUIE2GXQWAGHO",
+      "deployment_transaction": "1d910b784a363a499c23265397cddbbcba77540e25f9d72ec9c440dced40401e",
+      "status": "active"
+    },
+    "escrow-vault": {
+      "contract_id": "CDY4BP6KMWEUSHRJFIBZVJW2TQN3BAX2VB3FAH6XCKDRDNVUJFJ6EDIQ",
+      "deployment_transaction": "2c1fb056b52934f39a047a2fb0174978afcb1ba22d3ba8dcb4c3e4acb60b0005",
+      "status": "active"
+    },
+    "invoice-split": {
+      "contract_id": "CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO",
+      "deployment_transaction": "67b289c7c7e55ffd0830231b38673b5c0575ce64252549de2844439ce6493e",
+      "status": "active"
+    }
+  }
+}

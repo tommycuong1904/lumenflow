@@ -347,3 +347,91 @@ Your project must include all items below to successfully complete Level 4.
 - Product quality
 - Architecture quality
 - Real-world usefulness
+
+# Level 5 - Blue Belt Submission
+
+## Overview
+
+Your MVP is now live - it's time to grow, improve, and validate your product with a larger audience.
+
+In this level, your focus will shift from just building to scaling. You will improve your product based on real user feedback, onboard more users, and prepare your project for ecosystem exposure through presentations and demos.
+
+This stage is designed to simulate early-stage startup growth and product iteration.
+
+**Focus:** User Growth + Product Iteration + Pitch & Demo
+
+## By Completing This Level, You Will Learn
+
+- Scaling user onboarding
+- Product iteration using feedback
+- Growth and retention strategies
+- Product positioning
+- Pitch deck preparation
+- Product storytelling and demos
+- Ecosystem presentation skills
+
+## Rewards
+
+At the end of the monthly review period, selected winners will receive a prize based on the quality of their submission and each winner will receive $150.
+
+---
+
+## Requirements
+
+Your project must include all items below to complete Level 5 successfully.
+
+### User Growth
+
+- Minimum 50 testnet users onboarded
+- Real transaction activity required
+- Active usage proof mandatory
+
+### Product Improvements
+
+- Add new features based on user feedback
+- Improve UX/UI and product stability
+- Optimize onboarding experience
+
+### Product Presentation
+
+Create a professional pitch deck/PPT explaining:
+
+- Problem statement
+- Solution
+- Market opportunity
+- Architecture
+- Growth strategy
+- Future roadmap
+
+### Demo
+
+- Record a full product walkthrough/demo
+- Showcase user flow and real use cases
+
+### Technical Standards
+
+- Minimum 20+ meaningful commits
+- Updated documentation required
+
+### Requirements for User Onboarding
+
+- Create a Google Form to collect user details, including wallet address, email, name, and product feedback/rating.
+- Export all responses into an Excel sheet for analysis and record-keeping.
+- Attach or link the exported Excel sheet in your project's README file.
+- Clearly outline in the README how you plan to improve and evolve your project in the next phase based on the collected user feedback.
+- Add git commit links in the README improvement section.
+
+---
+
+## Submission Checklist
+
+- Public GitHub repository
+- Minimum 20+ meaningful commits
+- Live deployed application
+- PPT/Pitch deck link
+- Demo video link
+- Proof of 50+ users
+- Screenshots of analytics or transaction activity
+- Updated README and documentation
+- User feedback iteration summary
+- Submit your GitHub repository link below before the monthly deadline.

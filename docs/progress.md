@@ -1,10 +1,10 @@
 # LumenFlow Progress Tracker
 
 ## Current Status
-Payment-intent flow remains live and verified, and Level 3 escrow-vault is now deployed, locally wired, and live-verified on branch `feat/level3-foundation` with passing Rust/frontend builds.
+Level 4 has passed. Level 5 work has started on branch `level-5-blue-belt`, focused on 50-user onboarding, feedback-driven iteration, pitch/demo readiness, and public evidence packaging. CI/CD hardening is being prepared on branch `feature/level4-cd` before growth work continues.
 
 ## Current State
-- Working branch: `feat/level3-foundation`
+- Working branch: `feature/level4-cd`
 - Multi-wallet foundation is integrated.
 - Native XLM transfer flow remains live.
 - Payment Intent contract is deployed to Stellar Testnet.
@@ -89,6 +89,16 @@ Payment-intent flow remains live and verified, and Level 3 escrow-vault is now d
 - A stricter synthetic QA run now records 10 source wallets and 20 recipient wallets with no reused addresses: every invoice has two unique recipients. The full 30-address, 10-transaction mapping is in `docs/synthetic-qa-testnet-evidence.md`.
 - A fresh Testnet proof run created 10 Friendbot-funded wallets and submitted 10 successful `create_invoice` transactions against `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`. Public keys and StellarExpert links are in `PROOF_TRANSACTIONS.md`. Recipients are unique across the run. Secret keys were not written to disk.
 - README now includes a casual user-feedback summary; informal chat notes from 10 testers are in `USER_FEEDBACK_LOG.md`.
+- Level 5 requirements have been appended to `docs/challenge.md`.
+- Homepage now includes a Level 5 Growth Validation workspace for feedback form, exported response sheet, pitch deck, demo video, commit log, and 50-user onboarding proof readiness.
+- Header/footer navigation now includes the Level 5 growth workspace.
+- `.env.example` and README now document the public `NEXT_PUBLIC_LEVEL5_*` asset links needed for the Level 5 submission.
+- Level 5 Phase 1 validation passed: `npm run lint`, `npm run build`, and `git diff --check`.
+- Added a Vercel frontend CD workflow triggered by `main`, with production build, prebuilt deployment, and live URL verification.
+- Frontend CD now waits for a successful `LumenFlow CI/CD Pipeline` run on `main` before deploying, while retaining manual dispatch for approved releases.
+- Added a protected manual Soroban Testnet CD workflow for payment-intent and escrow-vault deployments, with GitHub Actions summaries for contract IDs.
+- Added deployment documentation covering required secrets, contract/frontend synchronization, verification, and rollback.
+- Added `deployments/testnet.json` as the reviewed Testnet deployment manifest for active contract IDs and deployment transactions.
 
 ## Blockers
 - No current code blockers.
@@ -100,15 +110,16 @@ Payment-intent flow remains live and verified, and Level 3 escrow-vault is now d
 
 ## Branch / Repo State
 - Base branch: `main`
-- Active local branch: `feat/level3-foundation`
+- Active local branch: `feature/level4-cd`
 - Remote remains intentionally behind Level 3 local work until explicitly pushed.
 - Latest verified fix on remote: `75c922e` (`fix: restore wallet session without reopening picker`)
 
 ## Remaining Work
-- Generated Testnet wallet proofs and written feedback notes are in-repo; independent live-user validation is still optional.
-- Optional UI/copy polish based on real usage.
-- Optional final documentation cleanup.
-- Optional submission packaging / checklist refresh.
+- Create the real Google Form and collect name, email, wallet address, rating, and written feedback from 50+ Testnet users.
+- Export form responses into an Excel-compatible sheet and link it in README plus app env.
+- Collect real Testnet transaction activity for those 50 users and add proof screenshots/links.
+- Prepare the pitch deck/PPT and full product walkthrough/demo video, then link both in README and app env.
+- Convert feedback themes into shipped product improvements with commit links in the README improvement table.
 
 ## Scope Notes
 - Native transfer remains stable alongside the live Level 2 contract path.

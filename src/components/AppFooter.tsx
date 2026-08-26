@@ -17,9 +17,13 @@ const quickLinks = [
     label: "Screenshots guide",
     href: "https://github.com/tommycuong1904/lumenflow/blob/main/docs/screenshots/README.md",
   },
+  {
+    label: "Level 5 feedback log",
+    href: "https://github.com/tommycuong1904/lumenflow/blob/main/docs/USER_FEEDBACK_LOG.md",
+  },
 ] as const;
 
-const capabilities = ["USDC invoice creation", "Automatic revenue split", "Shareable payment links", "Live Testnet activity"] as const;
+const capabilities = ["USDC invoice creation", "Automatic revenue split", "Shareable payment links", "Growth validation"] as const;
 
 export function AppFooter() {
   return (
@@ -28,7 +32,7 @@ export function AppFooter() {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <span className="text-lg font-semibold tracking-tight text-foreground">LumenFlow</span>
-            <Badge variant="outline" className="border-primary/20 bg-primary/8 text-primary">Level 4 MVP</Badge>
+            <Badge variant="outline" className="border-primary/20 bg-primary/8 text-primary">Level 5</Badge>
           </div>
           <p className="max-w-md text-sm leading-7 text-muted-foreground">
             LumenFlow helps freelancers, agencies, and marketplaces create USDC invoices, collect payments, and split revenue transparently among multiple recipients on Stellar Testnet.
@@ -48,6 +52,7 @@ export function AppFooter() {
             <a className="transition-colors duration-200 hover:text-foreground/95" href="#invoice-section">Create invoice</a>
             <a className="transition-colors duration-200 hover:text-foreground/95" href="#invoice-activity-section">My invoices</a>
             <a className="transition-colors duration-200 hover:text-foreground/95" href="#payment-section">Send XLM</a>
+            <a className="transition-colors duration-200 hover:text-foreground/95" href="#growth-section">Level 5</a>
           </div>
           <ul className="space-y-2 text-sm text-muted-foreground">
             {quickLinks.map((link) => (
@@ -63,7 +68,7 @@ export function AppFooter() {
       <div className="border-t border-border/60">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
           <span>Stellar Testnet only.</span>
-          <span>Built for the Stellar Testnet USDC invoice challenge flow.</span>
+          <span>Built for Stellar Testnet USDC invoice growth validation.</span>
         </div>
       </div>
     </footer>
