@@ -8,7 +8,6 @@ import { InvoiceBuilder } from "@/components/InvoiceBuilder";
 import { InvoiceReadinessChecklist } from "@/components/InvoiceReadinessChecklist";
 import { AnalyticsCard } from "@/components/AnalyticsCard";
 import { InvoiceActivity } from "@/components/InvoiceActivity";
-import { GrowthValidationHub } from "@/components/GrowthValidationHub";
 import { TransactionStatusModal } from "@/components/TransactionStatusModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -855,7 +854,6 @@ export default function Home() {
         <AnalyticsCard refreshTrigger={eventRefreshTrigger} />
       </section>
 
-      <GrowthValidationHub />
     </main>
   );
 }

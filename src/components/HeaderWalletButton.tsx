@@ -70,7 +70,7 @@ export function HeaderWalletButton() {
         type="button"
         variant="outline"
         onClick={() => setMenuOpen((open) => !open)}
-        className="flex items-center gap-1.5 rounded-full border-border bg-secondary/50 px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm text-secondary-foreground hover:bg-secondary/80"
+        className="flex items-center gap-1.5 rounded-full border-border bg-secondary/50 px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-[11px] text-secondary-foreground hover:bg-secondary/80"
       >
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
         <span className="hidden sm:inline">{truncateAddress(wallet.publicKey ?? "")}</span>
@@ -92,7 +92,7 @@ export function HeaderWalletButton() {
           </div>
           <div className="my-2 border-t border-border/60" />
           <div className="flex items-center justify-between gap-3 px-2 py-1">
-            <div className="min-w-0"><p className="truncate text-xs font-medium text-foreground">{truncateAddress(wallet.publicKey ?? "", 8, 6)}</p><p className="mt-0.5 truncate text-[11px] text-muted-foreground">{wallet.walletName ?? "Connected"} · {wallet.network ? toTitleCase(wallet.network) : "Testnet"}</p></div>
+            <div className="min-w-0"><p className="truncate text-[11px] font-medium text-foreground">{truncateAddress(wallet.publicKey ?? "", 8, 6)}</p><p className="mt-0.5 truncate text-[10px] text-muted-foreground">{wallet.walletName ?? "Connected"} · {wallet.network ? toTitleCase(wallet.network) : "Testnet"}</p></div>
             <button type="button" onClick={() => void handleCopy()} aria-label={copyLabel === "Copied!" ? "Address copied" : "Copy wallet address"} title={copyLabel === "Copied!" ? "Copied" : "Copy address"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-secondary hover:text-foreground">{copyLabel === "Copied!" ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}</button>
             <button type="button" onClick={() => setQrOpen(true)} aria-label="Show QR code" title="Show QR code" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-secondary hover:text-foreground"><QrCode className="h-4 w-4" /></button>
           </div>

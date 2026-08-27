@@ -52,7 +52,6 @@ export function AppFooter() {
             <a className="transition-colors duration-200 hover:text-foreground/95" href="#invoice-section">Create invoice</a>
             <a className="transition-colors duration-200 hover:text-foreground/95" href="#invoice-activity-section">My invoices</a>
             <a className="transition-colors duration-200 hover:text-foreground/95" href="#payment-section">Send XLM</a>
-            <a className="transition-colors duration-200 hover:text-foreground/95" href="#growth-section">Level 5</a>
           </div>
           <ul className="space-y-2 text-sm text-muted-foreground">
             {quickLinks.map((link) => (

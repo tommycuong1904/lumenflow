@@ -5,13 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { HeaderWalletButton } from "@/components/HeaderWalletButton";
 
+const FEEDBACK_FORM_URL = process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL ?? "https://forms.gle/fAatGuSWBEPVSKeb9";
+
 const navItems = [
   { href: "/#invoice-section", label: "Create invoice" },
   { href: "/#invoice-activity-section", label: "My invoices" },
   { href: "/#payment-section", label: "Send XLM" },
   { href: "/#event-stream-section", label: "Activity" },
   { href: "/#analytics-section", label: "On-chain monitoring" },
-  { href: "/#growth-section", label: "Level 5" },
 ] as const;
 
 export function AppHeader() {
@@ -35,7 +36,7 @@ export function AppHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all duration-200 hover:bg-secondary/80 hover:text-foreground active:scale-95"
+              className="rounded-full px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground transition-all duration-200 hover:bg-secondary/80 hover:text-foreground active:scale-95"
             >
               {item.label}
             </Link>
@@ -43,6 +44,11 @@ export function AppHeader() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {FEEDBACK_FORM_URL ? (
+            <a href={FEEDBACK_FORM_URL} target="_blank" rel="noreferrer" className="rounded-full border border-primary/25 bg-primary/8 px-2.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/15">
+              Feedback
+            </a>
+          ) : null}
           <ThemeToggle />
           <HeaderWalletButton />
         </div>
