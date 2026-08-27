@@ -122,6 +122,8 @@ Level 4 has passed and its explicit frontend CD workflow is verified on `main`. 
 - Frontend CD deploy-hook change is merged and verified on `main`.
 
 ## Remaining Work
+- Improve wallet network errors: replace the plain “Please switch Freighter to Stellar Testnet before using LumenFlow” message with an actionable recovery button that requests/switches Freighter to Stellar Testnet when the wallet API supports it, plus a clear manual-switch fallback.
+- Filter My invoices by the connected wallet (creator, payer, or recipient) and show a clearly labelled demo invoice when no wallet is connected.
 - Improve Soroban transaction recovery: treat a final polling `NOT_FOUND` as confirmation-pending rather than failed, poll with a longer/backoff window, and provide explicit retry-status plus explorer actions before users sign again.
 - Create the real Google Form from `docs/level5/google-form-template.md` and collect name, email, wallet address, rating, and written feedback from 50+ Testnet users.
 - Export form responses into an Excel-compatible sheet and link it in README plus app env.
