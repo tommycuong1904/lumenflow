@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CheckCircle2, CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,10 @@ export function InvoiceBuilder({ creatorAddress, tokenConfigured, busy, onCreate
   const [memo, setMemo] = useState("");
   const [recipients, setRecipients] = useState<InvoiceRecipient[]>([emptyRecipient(), emptyRecipient()]);
   const [error, setError] = useState<string | null>(null);
+  const [splitTouched, setSplitTouched] = useState(false);
   const totalBasisPoints = recipients.reduce((sum, recipient) => sum + Number(recipient.basisPoints || 0), 0);
+  const payerMatchesWallet = Boolean(creatorAddress && payer.trim() === creatorAddress);
+  const splitInvalid = splitTouched && totalBasisPoints > 0 && totalBasisPoints !== 10_000;
 
   function updateRecipient(index: number, patch: Partial<InvoiceRecipient>) {
     setRecipients((current) => current.map((recipient, recipientIndex) => recipientIndex === index ? { ...recipient, ...patch } : recipient));
@@ -51,6 +55,8 @@ export function InvoiceBuilder({ creatorAddress, tokenConfigured, busy, onCreate
         <div className="grid gap-2">
           <Label htmlFor="invoice-payer">Client / payer address</Label>
           <Input id="invoice-payer" value={payer} onChange={(event) => setPayer(event.target.value)} placeholder="G..." className="h-12 rounded-2xl" />
+          <p className="text-xs leading-5 text-muted-foreground">This wallet will fund and release the invoice. It can be different from your creator wallet.</p>
+          {payer.trim() && creatorAddress && payerMatchesWallet ? <p className="text-xs leading-5 text-amber-300">The payer is the same as the creator wallet. Use a separate client wallet when the client is expected to fund this invoice.</p> : null}
         </div>
         <div className="grid gap-2">
           <Label htmlFor="invoice-total">Total amount (Testnet USDC)</Label>
@@ -59,12 +65,13 @@ export function InvoiceBuilder({ creatorAddress, tokenConfigured, busy, onCreate
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <Label>Recipients</Label>
-            <span className={totalBasisPoints === 10_000 ? "text-xs text-emerald-400" : "text-xs text-muted-foreground"}>{(totalBasisPoints / 100).toFixed(2)}%</span>
+            {totalBasisPoints === 10_000 ? <span className="flex items-center gap-1 text-xs text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" />100.00% allocated</span> : splitInvalid ? <span className="flex items-center gap-1 text-xs text-red-400"><CircleAlert className="h-3.5 w-3.5" />Must total 100% · currently {(totalBasisPoints / 100).toFixed(2)}%</span> : null}
           </div>
+          <p className="text-xs leading-5 text-muted-foreground">Each percentage is converted into a recipient amount when the payer releases the invoice. Shares must total exactly 100%.</p>
           {recipients.map((recipient, index) => (
             <div className="grid gap-3 sm:grid-cols-[1fr_130px]" key={index}>
               <Input value={recipient.address} onChange={(event) => updateRecipient(index, { address: event.target.value })} placeholder={`Recipient ${index + 1} address`} className="h-11 rounded-2xl" />
-              <Input value={recipient.basisPoints ? String(recipient.basisPoints / 100) : ""} onChange={(event) => updateRecipient(index, { basisPoints: Math.round(Number(event.target.value || 0) * 100) })} placeholder="Share %" inputMode="decimal" className="h-11 rounded-2xl" />
+              <Input type="number" min="0" max="100" step="0.01" value={recipient.basisPoints ? String(recipient.basisPoints / 100) : ""} onChange={(event) => { setSplitTouched(true); updateRecipient(index, { basisPoints: Math.round(Number(event.target.value || 0) * 100) }); }} placeholder="Share %" inputMode="decimal" className="h-11 rounded-2xl" />
             </div>
           ))}
           {recipients.length < 3 ? <Button type="button" variant="outline" onClick={() => setRecipients((current) => [...current, emptyRecipient()])} className="rounded-full">Add recipient</Button> : null}

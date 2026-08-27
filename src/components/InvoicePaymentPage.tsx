@@ -80,7 +80,8 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
       await loadInvoice();
     } catch (error) {
       trackProductEvent("transaction_failed");
-      setMessage(error instanceof Error ? error.message : "Invoice transaction failed.");
+      const detail = error instanceof Error ? error.message : "Invoice transaction failed.";
+      setMessage(`${detail} Refresh the invoice and check the saved transaction before trying again.`);
     } finally {
       setBusy(false);
     }

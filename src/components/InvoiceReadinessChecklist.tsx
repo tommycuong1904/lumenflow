@@ -1,7 +1,6 @@
 "use client";
 
-import { CheckCircle2, CircleAlert, Loader2, RefreshCw, WalletCards } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, CircleAlert, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLumenFlowWallet } from "@/components/LumenFlowShell";
 import { NETWORK_PASSPHRASE, TESTNET_NETWORK_NAME } from "@/lib/stellar/constants";
@@ -51,39 +50,28 @@ export function InvoiceReadinessChecklist({ tokenConfigured }: InvoiceReadinessC
 
   const completeChecks = checks.filter((check) => check.ready).length;
 
-  return (
-    <div className="mb-4 rounded-3xl border border-border/80 bg-secondary/20 p-4 sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background/65 text-primary">
-            <WalletCards className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="font-medium text-foreground">Testnet readiness</p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">Create an invoice with a connected Testnet wallet and XLM. Funding later also needs Testnet USDC.</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 self-start">
-          <Badge variant="outline" className="border-border bg-background/65 px-2.5 py-1 text-xs text-muted-foreground">
-            {balance.loading ? "Checking..." : `${completeChecks} of ${checks.length} ready`}
-          </Badge>
-          <Button type="button" variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={() => void refreshBalance()} disabled={!wallet.publicKey || balance.loading} aria-label="Refresh Testnet readiness" title="Refresh Testnet readiness">
-            {balance.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          </Button>
-        </div>
-      </div>
+  if (completeChecks === checks.length && !balance.loading) return null;
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 px-1 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5 text-amber-300">
+        <CircleAlert className="h-3.5 w-3.5" />
+        Testnet setup incomplete ({completeChecks}/{checks.length})
+      </span>
+      <span aria-hidden="true">·</span>
+      <span className="inline-flex items-center gap-1.5">
         {checks.map((check) => (
-          <div key={check.label} className="flex gap-2.5 rounded-2xl border border-border/70 bg-background/45 px-3 py-3">
-            {check.ready ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />}
-            <div>
-              <p className="text-sm font-medium text-foreground">{check.label}</p>
-              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{check.detail}</p>
-            </div>
-          </div>
+          <span key={check.label} tabIndex={0} title={check.detail} aria-label={`${check.label}: ${check.detail}`} className="cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            {check.ready ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <CircleAlert className="h-3.5 w-3.5 text-amber-400" />}
+          </span>
         ))}
-      </div>
+      </span>
+      <Button type="button" variant="ghost" size="icon" className="h-6 w-6 rounded-full" onClick={() => void refreshBalance()} disabled={!wallet.publicKey || balance.loading} aria-label="Refresh Testnet readiness" title="Refresh Testnet readiness">
+        {balance.loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+      </Button>
+      <a href="https://faucet.circle.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline" title="Add a Testnet USDC trustline, then request tokens from the Circle Testnet faucet.">
+        Setup help <ExternalLink className="h-3 w-3" />
+      </a>
     </div>
   );
 }
