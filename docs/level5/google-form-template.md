@@ -50,6 +50,6 @@ Create the form in the project owner’s Google account. Do not collect seed phr
 - [ ] Verify email validation and required fields.
 - [ ] Verify the wallet-address help text is visible.
 - [ ] Verify the destination Google Sheet receives all answers.
-- [ ] Copy the public form URL into `NEXT_PUBLIC_LEVEL5_FEEDBACK_FORM_URL` in Vercel and local `.env.local`.
+- [ ] Copy the public form URL into `NEXT_PUBLIC_FEEDBACK_FORM_URL` in Vercel and local `.env.local`.
 - [ ] Add the same public form URL to the Level 5 table in `README.md`.
 - [ ] Keep the raw response sheet private; create a reviewer-safe export before linking it publicly.

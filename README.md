@@ -69,7 +69,7 @@ NEXT_PUBLIC_SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
 NEXT_PUBLIC_PAYMENT_INTENT_CONTRACT_ID=CBAEFZC6GIYE5H7ZDN3JVHH3TDAWBP5VGZCWWH4TDANWUIE2GXQWAGHO
 NEXT_PUBLIC_ESCROW_VAULT_CONTRACT_ID=CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO
 NEXT_PUBLIC_INVOICE_TOKEN_CONTRACT_ID=CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
-NEXT_PUBLIC_LEVEL5_FEEDBACK_FORM_URL=
+NEXT_PUBLIC_FEEDBACK_FORM_URL=https://forms.gle/fAatGuSWBEPVSKeb9
 NEXT_PUBLIC_LEVEL5_FEEDBACK_SHEET_URL=
 NEXT_PUBLIC_LEVEL5_PITCH_DECK_URL=
 NEXT_PUBLIC_LEVEL5_DEMO_VIDEO_URL=
@@ -217,13 +217,13 @@ Level 5 focuses on user growth, product iteration, and pitch/demo readiness. The
 
 ### Feedback-based improvement plan
 
-The current baseline is synthetic planning data. Replace it with real feedback themes and commit links before submission.
+The current baseline is synthetic planning data. Real participant feedback and final validation evidence are still pending.
 
 | Feedback theme | Improvement | Commit link |
 | --- | --- | --- |
-| First-time Testnet and USDC setup | Added a wallet readiness checklist with XLM, token configuration, USDC balance, and refresh guidance. | [Level 5 onboarding foundation](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation) |
-| Uncertainty before fund and release | Added explicit fund/release step copy, payer guard context, and invoice lifecycle progress. | [Level 5 onboarding foundation](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation) |
-| Transaction recovery and visibility | Added saved transaction-hash recovery, explorer access, status refresh, and duplicate-signing guidance. | [Level 5 onboarding foundation](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation) |
+| First-time Testnet and USDC setup | Added a wallet readiness checklist with XLM, token configuration, USDC balance, and refresh guidance. | [09b0fd4](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4) |
+| Uncertainty before fund and release | Added explicit fund/release step copy, payer guard context, and invoice lifecycle progress. | Same implementation commit |
+| Transaction recovery and visibility | Added saved transaction-hash recovery, explorer access, status refresh, and duplicate-signing guidance. | Same implementation commit |
 
 ### Product presentation and demo
 
@@ -239,4 +239,4 @@ The current baseline is synthetic planning data. Replace it with real feedback t
 | --- | --- |
 | Public GitHub repository | https://github.com/tommycuong1904/lumenflow |
 | Live deployed application | https://lumenflow-one.vercel.app/ |
-| Level 5 meaningful commits (20+) | **TODO:** _Add final commit count and commit-log link._ |
+| Level 5 meaningful commits (20+) | 2 commits currently on [`level-5/onboarding-foundation`](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation), including [`25591de`](https://github.com/tommycuong1904/lumenflow/commit/25591de) and [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4). The 20-commit requirement is not yet met. |

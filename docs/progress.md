@@ -122,6 +122,7 @@ Level 4 has passed and its explicit frontend CD workflow is verified on `main`. 
 - Frontend CD deploy-hook change is merged and verified on `main`.
 
 ## Remaining Work
+- Improve Soroban transaction recovery: treat a final polling `NOT_FOUND` as confirmation-pending rather than failed, poll with a longer/backoff window, and provide explicit retry-status plus explorer actions before users sign again.
 - Create the real Google Form from `docs/level5/google-form-template.md` and collect name, email, wallet address, rating, and written feedback from 50+ Testnet users.
 - Export form responses into an Excel-compatible sheet and link it in README plus app env.
 - Collect real Testnet transaction activity for those 50 users and add proof screenshots/links.
