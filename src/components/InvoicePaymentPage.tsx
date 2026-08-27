@@ -10,8 +10,10 @@ import { createFundInvoiceTransactionXdr, createReleaseInvoiceTransactionXdr, ge
 import { signWalletTransaction } from "@/lib/stellar/wallet";
 import { trackProductEvent } from "@/lib/analytics";
 import { truncateAddress } from "@/lib/utils/format";
+import { createTestnetUsdcTrustlineTransactionXdr, hasTestnetUsdcTrustline, submitTransactionXdr } from "@/lib/stellar/horizon";
 
 const transactionRecoveryKey = (invoiceId: string) => `lumenflow_invoice_transaction_${invoiceId}`;
+type RecipientTrustlineCheck = { address: string; ready: boolean };
 
 export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
   const { wallet, connectWallet } = useLumenFlowWallet();
@@ -21,6 +23,8 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [lastTransactionHash, setLastTransactionHash] = useState<string | null>(null);
+  const [trustlineChecks, setTrustlineChecks] = useState<RecipientTrustlineCheck[] | null>(null);
+  const [trustlineLoading, setTrustlineLoading] = useState(false);
 
   const lifecycle = invoice ? [
     { label: "Invoice created", complete: true },
@@ -45,6 +49,22 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
     setLastTransactionHash(window.localStorage.getItem(transactionRecoveryKey(invoiceId)));
   }, [invoiceId]);
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!invoice || invoice.status !== "funded") {
+      setTrustlineChecks(null);
+      return () => { cancelled = true; };
+    }
+
+    setTrustlineLoading(true);
+    void Promise.all(invoice.recipients.map(async ({ address }) => ({ address, ready: await hasTestnetUsdcTrustline(address) })))
+      .then((checks) => { if (!cancelled) setTrustlineChecks(checks); })
+      .catch(() => { if (!cancelled) setTrustlineChecks(invoice.recipients.map(({ address }) => ({ address, ready: false }))); })
+      .finally(() => { if (!cancelled) setTrustlineLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [invoice]);
+
   async function copyPaymentLink() {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -52,6 +72,25 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
       window.setTimeout(() => setLinkCopied(false), 1400);
     } catch {
       setMessage("Could not copy the payment link. Please copy the URL from your browser.");
+    }
+  }
+
+  async function addTrustline() {
+    if (!wallet.publicKey) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const xdr = await createTestnetUsdcTrustlineTransactionXdr(wallet.publicKey);
+      const signed = await signWalletTransaction(xdr, wallet.publicKey);
+      if ("error" in signed) throw new Error(signed.error ?? "Wallet signing failed.");
+      await submitTransactionXdr(signed.signedTxXdr);
+      setMessage("USDC trustline submitted. Refresh the invoice after the transaction is confirmed.");
+      setTrustlineChecks(null);
+      await loadInvoice();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not add the Testnet USDC trustline.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -132,7 +171,8 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
               {!wallet.connected ? <Button onClick={() => void connectWallet()} disabled={wallet.loading} className="w-full rounded-full">{wallet.loading ? "Connecting..." : "Connect wallet to continue"}</Button> : null}
               {wallet.connected && wallet.publicKey !== invoice.payer ? <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-200">Connected wallet {truncateAddress(wallet.publicKey ?? "")} cannot act on this invoice. Connect the designated payer wallet to continue.</p> : null}
               {wallet.connected && invoice.status === "created" ? <div className="space-y-3 rounded-2xl border border-primary/25 bg-primary/5 p-4"><div><p className="text-sm font-medium text-foreground">Step 2: fund this invoice</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Your wallet will sign one Testnet USDC transfer into the invoice contract. The funds stay escrowed until you confirm release.</p></div><Button onClick={() => void submitAction("fund")} disabled={busy || wallet.publicKey !== invoice.payer} className="w-full rounded-full">{busy ? "Submitting funding..." : `Fund ${invoice.totalAmount} USDC`}</Button></div> : null}
-              {wallet.connected && invoice.status === "funded" ? <div className="space-y-3 rounded-2xl border border-primary/25 bg-primary/5 p-4"><div><p className="text-sm font-medium text-foreground">Step 3: confirm and release</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Confirm only after delivery is complete. One signed transaction releases the escrowed USDC to every recipient at the shown ratios.</p></div><Button onClick={() => void submitAction("release")} disabled={busy || wallet.publicKey !== invoice.payer} className="w-full rounded-full">{busy ? "Submitting release..." : "Confirm completion and release"}</Button></div> : null}
+              {wallet.connected && invoice.status === "funded" ? <div className="space-y-3 rounded-2xl border border-primary/25 bg-primary/5 p-4"><div><p className="text-sm font-medium text-foreground">Step 3: confirm and release</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Confirm only after delivery is complete. One signed transaction releases the escrowed USDC to every recipient at the shown ratios.</p></div><Button onClick={() => void submitAction("release")} disabled={busy || wallet.publicKey !== invoice.payer || trustlineLoading || !trustlineChecks || trustlineChecks.some((check) => !check.ready)} className="w-full rounded-full">{busy ? "Submitting release..." : trustlineLoading ? "Checking recipients..." : "Confirm completion and release"}</Button></div> : null}
+              {invoice.status === "funded" ? <div className="space-y-3 rounded-2xl border border-border/70 bg-secondary/10 p-4"><div><p className="text-sm font-medium text-foreground">Recipient USDC readiness</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Every recipient must have a Testnet USDC trustline before the contract can distribute the payment. A recipient does not need an existing USDC balance.</p></div>{trustlineLoading ? <p className="text-xs text-muted-foreground">Checking recipient trustlines...</p> : trustlineChecks?.some((check) => !check.ready) ? <><div className="space-y-2">{trustlineChecks.filter((check) => !check.ready).map((check) => <div key={check.address} className="flex flex-col gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"><span className="break-all font-mono text-xs text-amber-100">{check.address}</span>{wallet.publicKey === check.address ? <Button type="button" size="sm" variant="outline" onClick={() => void addTrustline()} disabled={busy} className="shrink-0 rounded-full">{busy ? "Preparing..." : "Add USDC trustline"}</Button> : null}</div>)}</div><p className="text-xs leading-5 text-amber-200">Connect each missing recipient wallet and use Add USDC trustline, or add the asset manually in its supported wallet. Then refresh this page.</p></> : trustlineChecks ? <p className="text-xs text-emerald-300">All recipients have the required Testnet USDC trustline. Release is ready.</p> : null}</div> : null}
               {invoice.status === "released" ? <p className="rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">This invoice has been released and split.</p> : null}
               <div className="rounded-2xl border border-border/70 bg-secondary/10 p-4">
                 <p className="text-sm font-medium text-foreground">Transaction recovery</p>
