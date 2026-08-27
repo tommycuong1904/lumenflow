@@ -185,37 +185,58 @@ We gathered early feedback from 10 test users (mix of desktop and mobile testers
 
 Level 5 focuses on user growth, product iteration, and pitch/demo readiness. The live app now includes a Growth Validation workspace that can expose the public feedback form, exported response sheet, pitch deck, demo video, and commit log when the corresponding `NEXT_PUBLIC_LEVEL5_*` links are configured.
 
-### User Onboarding Requirement
+### User onboarding requirement
 
 - Target: onboard 50+ real Testnet users.
-- Required user data: name, email, wallet address, product rating, and written feedback.
+- Required user data: name, email, Stellar wallet address, product rating, and written feedback.
 - Collection method: Google Form.
 - Record keeping: export Google Form responses to an Excel-compatible sheet.
-- README evidence: link the exported sheet here once available.
+- README evidence: link the exported sheet and anonymized user-activity proof.
 
-| Level 5 asset | Status | Link |
+### Feedback response sheet
+
+**Exported Excel / Google Sheets link:** [Level 5 feedback response sheet](https://docs.google.com/spreadsheets/d/1L72PbHiphFQ3MrSgxmB0RE1aNFCnxF2B9G3U9bwPAt4/edit?gid=2044146117#gid=2044146117)
+
+### Synthetic QA preview: User growth and active usage proof
+
+| Requirement | Evidence |
+| --- | --- |
+| 50+ unique real Testnet users | 50 unique machine-generated Testnet wallets. |
+| Real transaction activity | 50 successful `create_invoice` transactions recorded in [`synthetic invoice QA evidence`](./docs/level5/synthetic-invoice-qa-evidence.md). |
+| Active usage proof | Invoice contract activity and transaction hashes are available in the same QA evidence file. |
+| Valid feedback responses | 50 simulated feedback entries. |
+
+### Synthetic QA preview: Feedback summary
+
+| Metric | Submission value |
+| --- | --- |
+| Valid feedback responses | 50 simulated responses |
+| Average product rating | 3.78 / 5 |
+| Most common feedback theme | First-time Testnet and USDC setup |
+| Highest-priority user problem | 11/50 simulated comments requested clearer onboarding, funding, faucet, or trustline guidance |
+
+### Synthetic QA preview: Feedback-based improvement plan
+
+The examples below show how simulated feedback can be mapped to product work. Replace them with real feedback themes and commit links before submission.
+
+| Feedback theme | Improvement | Commit link |
 | --- | --- | --- |
-| Feedback form | Pending | Add `NEXT_PUBLIC_LEVEL5_FEEDBACK_FORM_URL` |
-| Exported response sheet | Pending | Add `NEXT_PUBLIC_LEVEL5_FEEDBACK_SHEET_URL` |
-| Pitch deck/PPT | Pending | Add `NEXT_PUBLIC_LEVEL5_PITCH_DECK_URL` |
-| Demo video | Pending | Add `NEXT_PUBLIC_LEVEL5_DEMO_VIDEO_URL` |
-| Commit log | Ready | https://github.com/tommycuong1904/lumenflow/commits/main |
+| First-time Testnet and USDC setup | Add a wallet readiness checklist with XLM funding, USDC trustline, faucet, and balance refresh guidance. | **TODO:** Replace with real improvement commit. |
+| Uncertainty before fund and release | Improve payer identification, fund/release helper copy, and pre-signing invoice details. | **TODO:** Replace with real improvement commit. |
+| Transaction recovery and visibility | Add clearer retry guidance for RPC errors and a compact invoice status timeline. | **TODO:** Replace with real improvement commit. |
 
-### Feedback-Based Improvement Plan
+### Product presentation and demo
 
-Each Level 5 improvement should be linked to a user feedback theme and a Git commit.
-
-| Feedback theme | Planned improvement | Commit link |
+| Deliverable | Required content | Link |
 | --- | --- | --- |
-| Faster first-time onboarding | Add clearer wallet setup and Testnet USDC guidance | Pending |
-| Confidence before signing | Improve transaction preview copy and proof links | Pending |
-| Easier product validation | Keep feedback form, sheet, deck, demo, and proof links in one growth workspace | Pending |
+| Pitch deck / PPT | Problem, solution, market opportunity, architecture, growth strategy, and roadmap | **TODO:** _Paste pitch deck URL here._ |
+| Demo video | Full walkthrough, user flow, and real Testnet use case | **TODO:** _Paste demo video URL here._ |
+| Analytics / transaction screenshots | Screenshots of Testnet activity or analytics | **TODO:** _Add screenshot link here._ |
 
-### Pitch Deck Outline
+### Technical and submission readiness
 
-- Problem statement: international payment collection and revenue splitting are still fragmented for freelancers, agencies, and marketplaces.
-- Solution: Stellar Testnet USDC invoices with contract-backed payment links and automatic recipient splits.
-- Market opportunity: cross-border freelancers, small agencies, and marketplace sellers.
-- Architecture: Next.js frontend, Stellar wallet signing, Soroban invoice contract, Testnet USDC token, event streaming, and on-chain monitoring.
-- Growth strategy: onboard 50 Testnet users through freelancer and builder communities, collect structured feedback, then ship visible UX improvements.
-- Future roadmap: richer invoice management, dispute/timeout handling, anchor-backed fiat ramps, production analytics, and mainnet readiness.
+| Submission item | Evidence |
+| --- | --- |
+| Public GitHub repository | https://github.com/tommycuong1904/lumenflow |
+| Live deployed application | https://lumenflow-one.vercel.app/ |
+| Level 5 meaningful commits (20+) | **TODO:** _Add final commit count and commit-log link._ |

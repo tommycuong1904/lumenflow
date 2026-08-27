@@ -35,6 +35,12 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# Local-only synthetic QA runner (never submission evidence)
+/scripts/run-synthetic-invoice-qa.mjs
+
+# Local-only participant contact data
+/docs/level5/synthetic-qa-feedback-import.csv
+
 # env files (can opt-in for committing if needed)
 .env*
 

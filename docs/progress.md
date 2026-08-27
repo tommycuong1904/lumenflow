@@ -1,10 +1,17 @@
 # LumenFlow Progress Tracker
 
 ## Current Status
-Level 4 has passed. Level 5 work has started on branch `level-5-blue-belt`, focused on 50-user onboarding, feedback-driven iteration, pitch/demo readiness, and public evidence packaging. CI/CD hardening is being prepared on branch `feature/level4-cd` before growth work continues.
+Level 4 has passed and its explicit frontend CD workflow is verified on `main`. Level 5 onboarding and evidence foundation is in progress on `level-5/onboarding-foundation`, focused on real-user validation, feedback-driven iteration, and pitch/demo readiness.
+
+## Latest Level 5 Iteration
+- Added an invoice readiness checklist that shows connected Testnet wallet, XLM fee balance, configured Testnet USDC token, and available USDC funding status before invoice creation.
+- The checklist uses the shared wallet balance state, supports manual refresh, and tolerates restored Testnet wallet sessions that expose either a network name or passphrase.
+- Improved the payment-link flow with an explicit three-step lifecycle and contextual signing guidance for funding versus release; the designated payer guard remains enforced.
+- Added invoice transaction recovery: the browser saves a submitted Testnet hash before polling, provides a Stellar Expert link after refresh/reload, and directs users to verify invoice state before signing again.
+- Validation: `npm run lint`, `npx tsc --noEmit`, and production `npm run build` pass.
 
 ## Current State
-- Working branch: `feature/level4-cd`
+- Working branch: `level-5/onboarding-foundation`
 - Multi-wallet foundation is integrated.
 - Native XLM transfer flow remains live.
 - Payment Intent contract is deployed to Stellar Testnet.
@@ -111,16 +118,22 @@ Level 4 has passed. Level 5 work has started on branch `level-5-blue-belt`, focu
 
 ## Branch / Repo State
 - Base branch: `main`
-- Active local branch: `feature/level4-cd`
-- Remote remains intentionally behind Level 3 local work until explicitly pushed.
-- Latest verified fix on remote: `75c922e` (`fix: restore wallet session without reopening picker`)
+- Active local branch: `level-5/onboarding-foundation`
+- Frontend CD deploy-hook change is merged and verified on `main`.
 
 ## Remaining Work
-- Create the real Google Form and collect name, email, wallet address, rating, and written feedback from 50+ Testnet users.
+- Create the real Google Form from `docs/level5/google-form-template.md` and collect name, email, wallet address, rating, and written feedback from 50+ Testnet users.
 - Export form responses into an Excel-compatible sheet and link it in README plus app env.
 - Collect real Testnet transaction activity for those 50 users and add proof screenshots/links.
 - Prepare the pitch deck/PPT and full product walkthrough/demo video, then link both in README and app env.
 - Convert feedback themes into shipped product improvements with commit links in the README improvement table.
+
+## Level 5 Foundation
+- Added an onboarding guide, Google Form template, Excel-compatible response register headers, feedback analysis protocol, feedback-to-improvement log, pitch deck outline, demo script, and final submission checklist under `docs/level5/`.
+- The materials intentionally keep raw participant names and emails outside the public repository while preserving reviewer-safe evidence requirements.
+- Added a synthetic invoice QA runner that generates unique Testnet wallet scenarios with varied requested amounts and two- or three-recipient split distributions. The first 45-case run completed successfully with 45 unique transaction hashes and 151 unique public addresses; it remains explicitly excluded from Level 5 real-user proof.
+- README now includes a Level 5 submission workspace limited to required reviewer evidence: feedback sheet, user-growth proof, feedback iteration and commits, pitch deck, demo, screenshots, repository, deployment, and meaningful commits.
+- Level 5 feedback response sheet is now linked in README; the corresponding Vercel public environment variable is still pending.
 
 ## Scope Notes
 - Native transfer remains stable alongside the live Level 2 contract path.

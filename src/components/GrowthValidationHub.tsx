@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, ClipboardList, ExternalLink, FileSpreadsheet, Presentation, UsersRound, Video } from "lucide-react";
+import { BarChart3, BookOpenCheck, ClipboardList, ExternalLink, FileSpreadsheet, Presentation, ShieldCheck, UsersRound, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,7 @@ const FEEDBACK_SHEET_URL = process.env.NEXT_PUBLIC_LEVEL5_FEEDBACK_SHEET_URL ?? 
 const PITCH_DECK_URL = process.env.NEXT_PUBLIC_LEVEL5_PITCH_DECK_URL ?? "";
 const DEMO_VIDEO_URL = process.env.NEXT_PUBLIC_LEVEL5_DEMO_VIDEO_URL ?? "";
 const COMMIT_LOG_URL = process.env.NEXT_PUBLIC_LEVEL5_COMMIT_LOG_URL ?? "https://github.com/tommycuong1904/lumenflow/commits/main";
+const ONBOARDING_GUIDE_URL = "https://github.com/tommycuong1904/lumenflow/blob/main/docs/level5/onboarding-guide.md";
 
 const assets = [
   {
@@ -81,6 +82,40 @@ export function GrowthValidationHub() {
               <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.detail}</p>
             </div>
           ))}
+        </div>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="rounded-2xl border border-border/80 bg-secondary/20 p-4">
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background/65 text-primary">
+                <BookOpenCheck className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="font-medium text-foreground">Start the Testnet onboarding flow</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Fund XLM, prepare Testnet USDC, complete an invoice role, then submit a transaction hash and feedback.
+                </p>
+              </div>
+            </div>
+            <a
+              href={ONBOARDING_GUIDE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-all hover:bg-muted"
+            >
+              Open onboarding guide
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="rounded-2xl border border-border/80 bg-secondary/20 p-4 text-sm leading-6 text-muted-foreground">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <p>
+                Only public wallet addresses and transaction hashes are needed for activity proof. Never share a secret key or recovery phrase.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="mt-5 grid gap-4 lg:grid-cols-4">
