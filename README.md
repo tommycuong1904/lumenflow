@@ -114,6 +114,7 @@ The following product, reliability, and delivery improvements were added after t
 | **Wallet Resilience** | Improved wallet session restoration and error handling without reopening the wallet picker after refresh. | [`803bc30`](https://github.com/tommycuong1904/lumenflow/commit/803bc30) |
 | **Delivery Pipeline** | Added CI-gated frontend deployment through Vercel Deploy Hook and a protected manual Soroban contract deployment workflow. | [`47a18da`](https://github.com/tommycuong1904/lumenflow/commit/47a18da) |
 | **Responsive Product UI** | Added mobile screenshots, improved anchor navigation, and refined post-transaction status behavior. | [`fa5bdc2`](https://github.com/tommycuong1904/lumenflow/commit/fa5bdc2), [`ec872c8`](https://github.com/tommycuong1904/lumenflow/commit/ec872c8) |
+| **Recipient Trustline Onboarding** | Added recipient trustline checks during invoice creation, a dedicated `/setup/usdc` page, self-service signed trustline setup, and compact 12px condition warnings. | Pending current commit |
 
 ---
 

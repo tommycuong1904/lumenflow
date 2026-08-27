@@ -9,7 +9,8 @@ Level 4 has passed and its explicit frontend CD workflow is verified on `main`. 
 - The checklist uses the shared wallet balance state, supports manual refresh, and tolerates restored Testnet wallet sessions that expose either a network name or passphrase.
 - Improved the payment-link flow with an explicit three-step lifecycle and contextual signing guidance for funding versus release; the designated payer guard remains enforced.
 - Added invoice transaction recovery: the browser saves a submitted Testnet hash before polling, provides a Stellar Expert link after refresh/reload, and directs users to verify invoice state before signing again.
-- Added recipient USDC trustline preflight before invoice release; the release action stays disabled until every recipient is ready, and a connected recipient can submit a signed Testnet USDC trustline transaction directly from the payment link.
+- Added recipient USDC trustline preflight before invoice release; the payment link shows each recipient's readiness and provides a signed trustline action for a connected recipient, while the final release attempt remains available to the designated payer and is enforced by the contract.
+- Added recipient onboarding at `/setup/usdc?address=...`: creators can send a prefilled setup link, recipients can verify XLM readiness, connect the matching wallet, and sign the Testnet USDC trustline transaction.
 - Validation: `npm run lint`, `npx tsc --noEmit`, and production `npm run build` pass.
 
 ## Current State

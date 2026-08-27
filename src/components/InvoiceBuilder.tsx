@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, CircleAlert } from "lucide-react";
+import { CheckCircle2, CircleAlert, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { CreateInvoiceInput, InvoiceRecipient } from "@/lib/stellar/contract";
 import { trackProductEvent } from "@/lib/analytics";
+import { hasTestnetUsdcTrustline } from "@/lib/stellar/horizon";
+import { isValidPublicKey } from "@/lib/stellar/validation";
 
 type InvoiceBuilderProps = {
   creatorAddress: string | null;
@@ -17,6 +19,7 @@ type InvoiceBuilderProps = {
 };
 
 const emptyRecipient = (): InvoiceRecipient => ({ address: "", basisPoints: 0 });
+type TrustlineState = "checking" | "ready" | "missing" | "unknown";
 
 export function InvoiceBuilder({ creatorAddress, tokenConfigured, busy, onCreate }: InvoiceBuilderProps) {
   const [payer, setPayer] = useState("");
@@ -25,12 +28,26 @@ export function InvoiceBuilder({ creatorAddress, tokenConfigured, busy, onCreate
   const [recipients, setRecipients] = useState<InvoiceRecipient[]>([emptyRecipient(), emptyRecipient()]);
   const [error, setError] = useState<string | null>(null);
   const [splitTouched, setSplitTouched] = useState(false);
+  const [trustlineState, setTrustlineState] = useState<Record<number, TrustlineState>>({});
   const totalBasisPoints = recipients.reduce((sum, recipient) => sum + Number(recipient.basisPoints || 0), 0);
   const payerMatchesWallet = Boolean(creatorAddress && payer.trim() === creatorAddress);
   const splitInvalid = splitTouched && totalBasisPoints > 0 && totalBasisPoints !== 10_000;
 
   function updateRecipient(index: number, patch: Partial<InvoiceRecipient>) {
+    if (patch.address !== undefined) setTrustlineState((current) => { const next = { ...current }; delete next[index]; return next; });
     setRecipients((current) => current.map((recipient, recipientIndex) => recipientIndex === index ? { ...recipient, ...patch } : recipient));
+  }
+
+  async function checkRecipientTrustline(index: number, address: string) {
+    const normalizedAddress = address.trim();
+    if (!isValidPublicKey(normalizedAddress)) return;
+    setTrustlineState((current) => ({ ...current, [index]: "checking" }));
+    try {
+      const ready = await hasTestnetUsdcTrustline(normalizedAddress);
+      setTrustlineState((current) => ({ ...current, [index]: ready ? "ready" : "missing" }));
+    } catch {
+      setTrustlineState((current) => ({ ...current, [index]: "unknown" }));
+    }
   }
 
   async function submit() {
@@ -70,7 +87,7 @@ export function InvoiceBuilder({ creatorAddress, tokenConfigured, busy, onCreate
           <p className="text-xs leading-5 text-muted-foreground">Each percentage is converted into a recipient amount when the payer releases the invoice. Shares must total exactly 100%.</p>
           {recipients.map((recipient, index) => (
             <div className="grid gap-3 sm:grid-cols-[1fr_130px]" key={index}>
-              <Input value={recipient.address} onChange={(event) => updateRecipient(index, { address: event.target.value })} placeholder={`Recipient ${index + 1} address`} className="h-11 rounded-2xl" />
+              <div className="space-y-1.5"><Input value={recipient.address} onChange={(event) => updateRecipient(index, { address: event.target.value })} onBlur={(event) => void checkRecipientTrustline(index, event.target.value)} placeholder={`Recipient ${index + 1} address`} className="h-11 rounded-2xl" />{trustlineState[index] === "checking" ? <p className="flex items-center gap-1 text-[11px] text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />Checking Testnet USDC trustline...</p> : trustlineState[index] === "ready" ? <p className="flex items-center gap-1 text-[11px] text-emerald-400"><CheckCircle2 className="h-3 w-3" />USDC trustline ready</p> : trustlineState[index] === "missing" ? <p className="flex flex-wrap items-center gap-1 text-[11px] text-amber-300"><CircleAlert className="h-3 w-3" />Trustline required · <a href={`/setup/usdc?address=${encodeURIComponent(recipient.address.trim())}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2">Open recipient setup <ExternalLink className="h-3 w-3" /></a></p> : trustlineState[index] === "unknown" ? <p className="text-[11px] text-muted-foreground">Could not check now. The release step will verify again.</p> : null}</div>
               <Input type="number" min="0" max="100" step="0.01" value={recipient.basisPoints ? String(recipient.basisPoints / 100) : ""} onChange={(event) => { setSplitTouched(true); updateRecipient(index, { basisPoints: Math.round(Number(event.target.value || 0) * 100) }); }} placeholder="Share %" inputMode="decimal" className="h-11 rounded-2xl" />
             </div>
           ))}
@@ -80,7 +97,7 @@ export function InvoiceBuilder({ creatorAddress, tokenConfigured, busy, onCreate
           <Label htmlFor="invoice-memo">Description</Label>
           <Input id="invoice-memo" value={memo} onChange={(event) => setMemo(event.target.value)} placeholder="Website milestone" className="h-12 rounded-2xl" />
         </div>
-        {error ? <p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive">{error}</p> : null}
         <div className="flex justify-end pt-1">
           <Button type="button" onClick={() => void submit()} disabled={busy} className="w-auto rounded-full px-5" size="lg">{busy ? "Creating invoice..." : "Create invoice"}</Button>
         </div>
