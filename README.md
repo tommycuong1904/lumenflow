@@ -197,33 +197,33 @@ Level 5 focuses on user growth, product iteration, and pitch/demo readiness. The
 
 **Exported Excel / Google Sheets link:** [Level 5 feedback response sheet](https://docs.google.com/spreadsheets/d/1L72PbHiphFQ3MrSgxmB0RE1aNFCnxF2B9G3U9bwPAt4/edit?gid=2044146117#gid=2044146117)
 
-### Synthetic QA preview: User growth and active usage proof
+### User growth and active usage proof (collection pending)
 
 | Requirement | Evidence |
 | --- | --- |
-| 50+ unique real Testnet users | 50 unique machine-generated Testnet wallets. |
-| Real transaction activity | 50 successful `create_invoice` transactions recorded in [`synthetic invoice QA evidence`](./docs/level5/synthetic-invoice-qa-evidence.md). |
-| Active usage proof | Invoice contract activity and transaction hashes are available in the same QA evidence file. |
-| Valid feedback responses | 50 simulated feedback entries. |
+| 50+ unique real Testnet users | **Pending:** collect and anonymize 50+ real participants. Synthetic wallets are internal QA only. |
+| Real transaction activity | **Pending:** link reviewer-safe Testnet transaction evidence for the real cohort. |
+| Active usage proof | **Pending:** add anonymized activity screenshots or links after onboarding. |
+| Valid feedback responses | **Pending:** export the Google Form responses after real collection. |
 
-### Synthetic QA preview: Feedback summary
+### Feedback summary (synthetic planning baseline)
 
 | Metric | Submission value |
 | --- | --- |
-| Valid feedback responses | 50 simulated responses |
+| Valid feedback responses | 50 simulated responses for planning only |
 | Average product rating | 3.78 / 5 |
 | Most common feedback theme | First-time Testnet and USDC setup |
 | Highest-priority user problem | 11/50 simulated comments requested clearer onboarding, funding, faucet, or trustline guidance |
 
-### Synthetic QA preview: Feedback-based improvement plan
+### Feedback-based improvement plan
 
-The examples below show how simulated feedback can be mapped to product work. Replace them with real feedback themes and commit links before submission.
+The current baseline is synthetic planning data. Replace it with real feedback themes and commit links before submission.
 
 | Feedback theme | Improvement | Commit link |
 | --- | --- | --- |
-| First-time Testnet and USDC setup | Add a wallet readiness checklist with XLM funding, USDC trustline, faucet, and balance refresh guidance. | **TODO:** Replace with real improvement commit. |
-| Uncertainty before fund and release | Improve payer identification, fund/release helper copy, and pre-signing invoice details. | **TODO:** Replace with real improvement commit. |
-| Transaction recovery and visibility | Add clearer retry guidance for RPC errors and a compact invoice status timeline. | **TODO:** Replace with real improvement commit. |
+| First-time Testnet and USDC setup | Added a wallet readiness checklist with XLM, token configuration, USDC balance, and refresh guidance. | [Level 5 onboarding foundation](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation) |
+| Uncertainty before fund and release | Added explicit fund/release step copy, payer guard context, and invoice lifecycle progress. | [Level 5 onboarding foundation](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation) |
+| Transaction recovery and visibility | Added saved transaction-hash recovery, explorer access, status refresh, and duplicate-signing guidance. | [Level 5 onboarding foundation](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation) |
 
 ### Product presentation and demo
 

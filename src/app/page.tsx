@@ -5,6 +5,7 @@ import { Loader2, RotateCcw, ShieldCheck } from "lucide-react";
 import { ContractEventFeed } from "@/components/ContractEventFeed";
 import { SendPaymentForm } from "@/components/SendPaymentForm";
 import { InvoiceBuilder } from "@/components/InvoiceBuilder";
+import { InvoiceReadinessChecklist } from "@/components/InvoiceReadinessChecklist";
 import { AnalyticsCard } from "@/components/AnalyticsCard";
 import { InvoiceActivity } from "@/components/InvoiceActivity";
 import { GrowthValidationHub } from "@/components/GrowthValidationHub";
@@ -840,6 +841,7 @@ export default function Home() {
       <TransactionStatusModal tx={tx} open={isTransactionModalOpen} onOpenChange={setIsTransactionModalOpen} />
 
       <section id="invoice-section" className="order-2 mt-8 scroll-mt-20 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:200ms]">
+        <InvoiceReadinessChecklist tokenConfigured={getInvoiceConfig().ready} />
         <InvoiceBuilder creatorAddress={wallet.publicKey} tokenConfigured={getInvoiceConfig().ready} busy={invoiceBusy} onCreate={handleCreateInvoice} />
       </section>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, RefreshCw } from "lucide-react";
+import { Check, CheckCircle2, Circle, Copy, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLumenFlowWallet } from "@/components/LumenFlowShell";
@@ -11,6 +11,8 @@ import { signWalletTransaction } from "@/lib/stellar/wallet";
 import { trackProductEvent } from "@/lib/analytics";
 import { truncateAddress } from "@/lib/utils/format";
 
+const transactionRecoveryKey = (invoiceId: string) => `lumenflow_invoice_transaction_${invoiceId}`;
+
 export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
   const { wallet, connectWallet } = useLumenFlowWallet();
   const [invoice, setInvoice] = useState<InvoiceRecord | null>(null);
@@ -18,6 +20,13 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [lastTransactionHash, setLastTransactionHash] = useState<string | null>(null);
+
+  const lifecycle = invoice ? [
+    { label: "Invoice created", complete: true },
+    { label: "USDC funded", complete: invoice.status === "funded" || invoice.status === "released" },
+    { label: "Revenue released", complete: invoice.status === "released" },
+  ] : [];
 
   const loadInvoice = useCallback(async () => {
     setLoading(true);
@@ -31,6 +40,10 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
   }, [invoiceId]);
 
   useEffect(() => { void loadInvoice(); }, [loadInvoice]);
+
+  useEffect(() => {
+    setLastTransactionHash(window.localStorage.getItem(transactionRecoveryKey(invoiceId)));
+  }, [invoiceId]);
 
   async function copyPaymentLink() {
     try {
@@ -58,6 +71,8 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
       const signed = await signWalletTransaction(xdr, wallet.publicKey);
       if ("error" in signed) throw new Error(signed.error ?? "Wallet signing failed.");
       const submission = await submitSignedContractTransaction(signed.signedTxXdr);
+      setLastTransactionHash(submission.hash);
+      window.localStorage.setItem(transactionRecoveryKey(invoiceId), submission.hash);
       const result = await waitForSorobanTransaction(submission.hash);
       if (result.status !== "SUCCESS") throw new Error(`Invoice transaction failed with status ${result.status}.`);
       trackProductEvent(action === "fund" ? "payment_funded" : "invoice_released");
@@ -102,11 +117,30 @@ export function InvoicePaymentPage({ invoiceId }: { invoiceId: string }) {
               <div className="rounded-2xl border border-border/70 p-4"><p className="text-xs text-muted-foreground">Description</p><p className="mt-1 text-sm">{invoice.memo || "No description"}</p></div>
               <div className="rounded-2xl border border-border/70 bg-secondary/20 p-4"><p className="text-xs text-muted-foreground">Designated payer</p><p className="mt-1 break-all font-mono text-sm text-foreground">{invoice.payer}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">Only this wallet can fund the invoice and confirm its release.</p></div>
               <div className="space-y-2 rounded-2xl border border-border/70 p-4"><p className="text-xs text-muted-foreground">Payment split</p>{invoice.recipients.map((recipient) => <div className="flex justify-between gap-3 text-sm" key={recipient.address}><span className="break-all font-mono text-xs sm:text-sm">{recipient.address}</span><span className="shrink-0">{(recipient.basisPoints / 100).toFixed(2)}% · {(Number(invoice.totalAmount) * recipient.basisPoints / 10000).toFixed(2)} USDC</span></div>)}</div>
+              <div className="rounded-2xl border border-border/70 bg-secondary/10 p-4">
+                <p className="text-xs text-muted-foreground">Invoice lifecycle</p>
+                <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+                  {lifecycle.map((step, index) => (
+                    <li key={step.label} className="flex items-center gap-2 text-sm">
+                      {step.complete ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" /> : <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                      <span className={step.complete ? "text-foreground" : "text-muted-foreground"}>{index + 1}. {step.label}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
               {!wallet.connected ? <Button onClick={() => void connectWallet()} disabled={wallet.loading} className="w-full rounded-full">{wallet.loading ? "Connecting..." : "Connect wallet to continue"}</Button> : null}
               {wallet.connected && wallet.publicKey !== invoice.payer ? <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-200">Connected wallet {truncateAddress(wallet.publicKey ?? "")} cannot act on this invoice. Connect the designated payer wallet to continue.</p> : null}
-              {wallet.connected && invoice.status === "created" ? <Button onClick={() => void submitAction("fund")} disabled={busy || wallet.publicKey !== invoice.payer} className="w-full rounded-full">{busy ? "Processing..." : `Fund ${invoice.totalAmount} USDC`}</Button> : null}
-              {wallet.connected && invoice.status === "funded" ? <Button onClick={() => void submitAction("release")} disabled={busy || wallet.publicKey !== invoice.payer} className="w-full rounded-full">{busy ? "Processing..." : "Confirm completion and release"}</Button> : null}
+              {wallet.connected && invoice.status === "created" ? <div className="space-y-3 rounded-2xl border border-primary/25 bg-primary/5 p-4"><div><p className="text-sm font-medium text-foreground">Step 2: fund this invoice</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Your wallet will sign one Testnet USDC transfer into the invoice contract. The funds stay escrowed until you confirm release.</p></div><Button onClick={() => void submitAction("fund")} disabled={busy || wallet.publicKey !== invoice.payer} className="w-full rounded-full">{busy ? "Submitting funding..." : `Fund ${invoice.totalAmount} USDC`}</Button></div> : null}
+              {wallet.connected && invoice.status === "funded" ? <div className="space-y-3 rounded-2xl border border-primary/25 bg-primary/5 p-4"><div><p className="text-sm font-medium text-foreground">Step 3: confirm and release</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Confirm only after delivery is complete. One signed transaction releases the escrowed USDC to every recipient at the shown ratios.</p></div><Button onClick={() => void submitAction("release")} disabled={busy || wallet.publicKey !== invoice.payer} className="w-full rounded-full">{busy ? "Submitting release..." : "Confirm completion and release"}</Button></div> : null}
               {invoice.status === "released" ? <p className="rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">This invoice has been released and split.</p> : null}
+              <div className="rounded-2xl border border-border/70 bg-secondary/10 p-4">
+                <p className="text-sm font-medium text-foreground">Transaction recovery</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">After approving a wallet signature, do not sign the same action again if the status is slow to update. Refresh this invoice first and check the saved Testnet transaction.</p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  {lastTransactionHash ? <a href={`https://stellar.expert/explorer/testnet/tx/${lastTransactionHash}`} target="_blank" rel="noreferrer" className="break-all text-xs font-medium text-primary underline-offset-4 hover:underline">View last submitted transaction</a> : <span className="text-xs text-muted-foreground">No transaction has been submitted from this browser yet.</span>}
+                  <Button type="button" variant="outline" size="sm" onClick={() => void loadInvoice()} disabled={loading || busy} className="rounded-full">Check invoice status</Button>
+                </div>
+              </div>
             </>
           ) : null}
           {message ? <p role="alert" className="rounded-2xl border border-border/70 px-4 py-3 text-sm text-muted-foreground">{message}</p> : null}
