@@ -5,13 +5,14 @@ import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Radio, Refr
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getEscrowContractEvents, getSorobanLatestLedger } from "@/lib/stellar/contract-rpc";
+import { getEscrowContractEvents, getEscrowVaultRecord, getInvoiceRecord, getSorobanLatestLedger } from "@/lib/stellar/contract-rpc";
 import { getEscrowVaultConfig } from "@/lib/stellar/contract";
 import type { EscrowContractEvent } from "@/lib/stellar/contract";
 import { cn } from "@/lib/utils";
 import { truncateAddress } from "@/lib/utils/format";
+import { useLumenFlowWallet } from "@/components/LumenFlowShell";
 
-type FilterType = "all" | "created" | "released" | "refunded";
+type FilterType = "all" | "mine" | "created" | "released" | "refunded";
 
 type ContractEventFeedProps = {
   refreshTrigger?: number;
@@ -20,6 +21,7 @@ type ContractEventFeedProps = {
 const EVENTS_PER_PAGE = 5;
 
 export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
+  const { wallet } = useLumenFlowWallet();
   const [events, setEvents] = useState<EscrowContractEvent[]>([]);
   const [latestLedger, setLatestLedger] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,7 +47,24 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
       ]);
 
       if (eventsResult.status === "fulfilled") {
-        setEvents(eventsResult.value);
+        const hydratedEvents = await Promise.all(eventsResult.value.map(async (event) => {
+          if (event.payer && event.payee) return event;
+          try {
+            const record = await getEscrowVaultRecord(event.escrowId);
+            if (record) return { ...event, payer: event.payer || record.payer, payee: event.payee || record.payee, memo: event.memo || record.memo, amount: event.amount === "0" ? record.amount : event.amount };
+          } catch {
+            // Invoice events use a different contract record shape.
+          }
+          try {
+            const invoice = await getInvoiceRecord(event.escrowId);
+            return invoice
+              ? { ...event, payer: event.payer || invoice.payer, payee: event.payee || invoice.recipients[0]?.address || "", memo: event.memo || invoice.memo, amount: event.amount === "0" ? invoice.totalAmount : event.amount }
+              : event;
+          } catch {
+            return event;
+          }
+        }));
+        setEvents(hydratedEvents);
         setError(null);
       } else {
         setError("Could not stream contract events right now.");
@@ -78,17 +97,28 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
   }, [autoRefresh, fetchFeed, isConfigured]);
 
   async function handleCopy(text: string, id: string) {
+    if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 1800);
     } catch {
-      // ignore
+      const input = document.createElement("textarea");
+      input.value = text;
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      input.remove();
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1800);
     }
   }
 
   const filteredEvents = events.filter((ev) => {
     if (filter === "all") return true;
+    if (filter === "mine") return wallet.publicKey === ev.payer || wallet.publicKey === ev.payee;
     return ev.type === filter;
   });
   const pageCount = Math.max(1, Math.ceil(filteredEvents.length / EVENTS_PER_PAGE));
@@ -100,7 +130,7 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="border-primary/25 bg-primary/10 px-3 py-1 text-[11px] font-semibold tracking-[0.24em] text-primary uppercase">
-              Live Stream
+              On-chain activity
             </Badge>
             {isConfigured ? (
               <span className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">
@@ -108,7 +138,7 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                 </span>
-                Active Polling
+                Live updates
               </span>
             ) : (
               <Badge variant="outline" className="border-muted bg-muted/20 text-xs text-muted-foreground">
@@ -154,18 +184,19 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
         <div>
           <CardTitle className="flex items-center gap-2 text-2xl font-semibold text-foreground">
             <Activity className="h-5 w-5 text-primary" />
-            Contract Event Streaming
+            On-chain activity
           </CardTitle>
           <CardDescription className="mt-1 text-sm leading-6 text-muted-foreground">
-            Real-time event stream ingested directly from Soroban RPC for all onchain escrow state changes and interactions.
+            Near real-time, read-only activity from the public escrow contract on Stellar Testnet.
           </CardDescription>
         </div>
 
         {/* Filter Pills */}
         <div className="flex flex-wrap gap-2 pt-2">
-          {(
-            [
-              { key: "all", label: "All Events" },
+              {(
+                [
+                  { key: "all", label: "All Events" },
+                  ...(wallet.publicKey ? [{ key: "mine", label: "My Activity" }] as const : []),
               { key: "created", label: "Created" },
               { key: "released", label: "Released" },
               { key: "refunded", label: "Refunded" },
@@ -186,7 +217,7 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
               )}
             >
               {item.label}
-              {item.key === "all" ? ` (${events.length})` : ` (${events.filter((e) => e.type === item.key).length})`}
+              {item.key === "all" ? ` (${events.length})` : item.key === "mine" ? ` (${events.filter((e) => wallet.publicKey === e.payer || wallet.publicKey === e.payee).length})` : ` (${events.filter((e) => e.type === item.key).length})`}
             </button>
           ))}
         </div>
@@ -260,11 +291,12 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
                         Payer:{" "}
                         <button
                           type="button"
+                          disabled={!ev.payer}
                           onClick={() => handleCopy(ev.payer, `${ev.id}-payer`)}
-                          className="inline-flex items-center gap-1 font-mono text-foreground hover:underline cursor-pointer"
-                          title="Click to copy"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] text-foreground hover:underline enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                          title={ev.payer ? "Click to copy payer address" : "Payer address unavailable"}
                         >
-                          {truncateAddress(ev.payer)}
+                          {ev.payer ? truncateAddress(ev.payer) : "Unavailable"}
                           {copiedId === `${ev.id}-payer` ? (
                             <Check className="h-3 w-3 text-emerald-400" />
                           ) : (
@@ -277,11 +309,12 @@ export function ContractEventFeed({ refreshTrigger }: ContractEventFeedProps) {
                         Payee:{" "}
                         <button
                           type="button"
+                          disabled={!ev.payee}
                           onClick={() => handleCopy(ev.payee, `${ev.id}-payee`)}
-                          className="inline-flex items-center gap-1 font-mono text-foreground hover:underline cursor-pointer"
-                          title="Click to copy"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] text-foreground hover:underline enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                          title={ev.payee ? "Click to copy payee address" : "Payee address unavailable"}
                         >
-                          {truncateAddress(ev.payee)}
+                          {ev.payee ? truncateAddress(ev.payee) : "Unavailable"}
                           {copiedId === `${ev.id}-payee` ? (
                             <Check className="h-3 w-3 text-emerald-400" />
                           ) : (
