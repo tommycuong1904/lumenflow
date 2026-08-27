@@ -118,10 +118,6 @@ export default function Home() {
   }, [refreshBalance, wallet.publicKey]);
 
   useEffect(() => {
-    void refreshEscrowVaultRead();
-  }, []);
-
-  useEffect(() => {
     if (tx.status !== "idle") setIsTransactionModalOpen(true);
   }, [tx.status]);
 
@@ -133,7 +129,7 @@ export default function Home() {
     setIsConfirmingTransaction(false);
   }, [wallet.connected]);
 
-  async function refreshEscrowVaultRead() {
+  const refreshEscrowVaultRead = useCallback(async () => {
     const config = getEscrowVaultConfig();
 
     if (!config.ready) {
@@ -157,7 +153,11 @@ export default function Home() {
 
     try {
       const count = await getEscrowVaultCount();
-      const latest = count && count > 0 ? await getEscrowVaultRecord(String(count)) : null;
+      const ids = Array.from({ length: Math.min(count ?? 0, 20) }, (_, index) => String((count ?? 0) - index)).filter((id) => Number(id) > 0);
+      const records = await Promise.all(ids.map((id) => getEscrowVaultRecord(id)));
+      const latest = wallet.publicKey
+        ? records.find((record) => record && (record.payer === wallet.publicKey || record.payee === wallet.publicKey)) ?? null
+        : null;
       setEscrowVaultRead({
         loading: false,
         error: null,
@@ -174,7 +174,11 @@ export default function Home() {
         configured: true,
       });
     }
-  }
+  }, [wallet.publicKey]);
+
+  useEffect(() => {
+    void refreshEscrowVaultRead();
+  }, [refreshEscrowVaultRead]);
 
   async function handleCreateInvoice(input: CreateInvoiceInput) {
     if (!wallet.publicKey) return;
@@ -692,9 +696,9 @@ export default function Home() {
           <CardContent className="space-y-4 px-6 py-6 sm:px-7">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
-                <p className="text-sm font-medium text-foreground">Escrow vault read path</p>
+                <p className="text-sm font-medium text-foreground">Testnet escrow activity</p>
                 <p className="text-sm leading-6 text-muted-foreground">
-                  Live read path for the Level 3 escrow contract on Stellar Testnet.
+                  {wallet.connected ? "Escrows associated with your connected wallet." : "Connect a wallet to view your escrow records."}
                 </p>
               </div>
               <Badge variant="outline" className="w-fit border-border bg-secondary/45 px-3 py-1 text-sm text-secondary-foreground">
@@ -706,7 +710,7 @@ export default function Home() {
               <div className="rounded-2xl border border-border/80 bg-secondary/35 px-4 py-4">
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Onchain escrows</p>
                 <p className="mt-2 text-3xl font-semibold text-foreground">
-                  {escrowVaultRead.loading ? "..." : escrowVaultRead.count ?? "--"}
+                  {wallet.connected && escrowVaultRead.loading ? "..." : wallet.connected ? escrowVaultRead.count ?? "--" : "--"}
                 </p>
               </div>
               <div className="rounded-2xl border border-border/80 bg-secondary/35 px-4 py-4 text-sm leading-6 text-muted-foreground">
@@ -717,7 +721,7 @@ export default function Home() {
                       ? "Reading the live escrow contract on Stellar Testnet..."
                       : escrowVaultRead.latest
                         ? "Latest escrow record is being read live from the deployed contract and shown below."
-                        : "Escrow contract is live. Create a new escrow to populate the detail panel."
+                      : wallet.connected ? "No escrow activity is associated with this wallet yet." : "Connect a wallet to view personal escrow activity."
                     : "Add NEXT_PUBLIC_ESCROW_VAULT_CONTRACT_ID to enable the live escrow contract read path."}
               </div>
             </div>
@@ -735,7 +739,7 @@ export default function Home() {
                 ) : null}
               </div>
 
-              {escrowVaultRead.latest ? (
+              {wallet.connected && escrowVaultRead.latest ? (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 text-sm">
                   <div>
                     <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Escrow ID</p>
@@ -811,7 +815,9 @@ export default function Home() {
                 </div>
               ) : (
                 <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                  {escrowVaultRead.configured
+                  {!wallet.connected
+                    ? "Public contract data is available for reviewers; personal records appear after wallet connection."
+                    : escrowVaultRead.configured
                     ? escrowVaultRead.loading
                       ? "Loading the most recent escrow record..."
                       : "No readable escrow record yet."

@@ -4,6 +4,7 @@
 Level 4 has passed and its explicit frontend CD workflow is verified on `main`. Level 5 onboarding and evidence foundation is in progress on `level-5/onboarding-foundation`, focused on real-user validation, feedback-driven iteration, and pitch/demo readiness.
 
 ## Latest Level 5 Iteration
+- Scoped escrow activity to the connected wallet and reduced the Level 3 read path to a supporting Testnet activity section with a clear signed-out state.
 - Added an invoice readiness checklist that shows connected Testnet wallet, XLM fee balance, configured Testnet USDC token, and available USDC funding status before invoice creation.
 - The checklist uses the shared wallet balance state, supports manual refresh, and tolerates restored Testnet wallet sessions that expose either a network name or passphrase.
 - Improved the payment-link flow with an explicit three-step lifecycle and contextual signing guidance for funding versus release; the designated payer guard remains enforced.
