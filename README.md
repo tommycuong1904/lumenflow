@@ -100,17 +100,20 @@ To validate product-market fit and gather actionable UX insight, an onboarding c
 
 ### 🛠 Product Improvements & Git Commit Proofs
 
-In response to community feedback collected during Level 5, the following iterations were deployed:
+The following product, reliability, and delivery improvements were added after the Level 4 submission:
 
 | Feedback Category | Implemented Product Solution | Git Commit Proof |
 | :--- | :--- | :--- |
-| **Testnet & USDC Setup** | Added compact wallet readiness status, testnet guidance, faucet links, and USDC trustline instructions. | [`3b8f350`](https://github.com/tommycuong1904/lumenflow/commit/3b8f350) |
-| **Transaction Flow Clarity** | Enhanced payer instructions, split percentage breakdown display, and explicit funding context. | [`3b8f350`](https://github.com/tommycuong1904/lumenflow/commit/3b8f350) |
-| **Transaction Recovery** | Implemented saved transaction hash recovery, Stellar Expert explorer links, and double-signing safeguards. | [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4) |
+| **Testnet & USDC Setup** | Added compact wallet readiness status, Testnet guidance, faucet/trustline instructions, and balance refresh support. | [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4) |
+| **Transaction Flow Clarity** | Enhanced payer instructions, invoice lifecycle steps, split percentage breakdown, and explicit funding/release context. | [`3b8f350`](https://github.com/tommycuong1904/lumenflow/commit/3b8f350) |
+| **Transaction Recovery & Safety** | Implemented submitted transaction hash recovery, Stellar Expert links, duplicate-signing guidance, and nullable hash guards. | [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4), [`d68a93e`](https://github.com/tommycuong1904/lumenflow/commit/d68a93e) |
 | **Navigation & Feedback UX** | Streamlined top navigation and placed a persistent, compact Feedback action in the main header. | [`ad2b198`](https://github.com/tommycuong1904/lumenflow/commit/ad2b198) |
 | **Invoice Filtering** | Updated `My Invoices` page to filter records where the connected address acts as Creator, Payer, or Recipient. | [`132d6b5`](https://github.com/tommycuong1904/lumenflow/commit/132d6b5) |
 | **Escrow Activity Log** | Isolated wallet-specific escrow activity while maintaining a clean read-only state when disconnected. | [`b91d702`](https://github.com/tommycuong1904/lumenflow/commit/b91d702) |
 | **Participant Identity** | Hydrated event data to display formatted, copyable wallet addresses for all invoice counter-parties. | [`5848afd`](https://github.com/tommycuong1904/lumenflow/commit/5848afd) |
+| **Wallet Resilience** | Improved wallet session restoration and error handling without reopening the wallet picker after refresh. | [`803bc30`](https://github.com/tommycuong1904/lumenflow/commit/803bc30) |
+| **Delivery Pipeline** | Added CI-gated frontend deployment through Vercel Deploy Hook and a protected manual Soroban contract deployment workflow. | [`47a18da`](https://github.com/tommycuong1904/lumenflow/commit/47a18da) |
+| **Responsive Product UI** | Added mobile screenshots, improved anchor navigation, and refined post-transaction status behavior. | [`fa5bdc2`](https://github.com/tommycuong1904/lumenflow/commit/fa5bdc2), [`ec872c8`](https://github.com/tommycuong1904/lumenflow/commit/ec872c8) |
 
 ---
 
