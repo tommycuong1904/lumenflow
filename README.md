@@ -221,9 +221,10 @@ The current baseline is synthetic planning data. Real participant feedback and f
 
 | Feedback theme | Improvement | Commit link |
 | --- | --- | --- |
-| First-time Testnet and USDC setup | Added a wallet readiness checklist with XLM, token configuration, USDC balance, and refresh guidance. | [09b0fd4](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4) |
-| Uncertainty before fund and release | Added explicit fund/release step copy, payer guard context, and invoice lifecycle progress. | Same implementation commit |
-| Transaction recovery and visibility | Added saved transaction-hash recovery, explorer access, status refresh, and duplicate-signing guidance. | Same implementation commit |
+| First-time Testnet and USDC setup | Added a compact readiness status, Testnet explanation, faucet link, and trustline guidance. | [3b8f350](https://github.com/tommycuong1904/lumenflow/commit/3b8f350) |
+| Uncertainty before fund and release | Added payer guidance, split allocation feedback, and clearer fund/release context. | [3b8f350](https://github.com/tommycuong1904/lumenflow/commit/3b8f350) |
+| Transaction recovery and visibility | Added saved transaction-hash recovery, explorer access, status refresh, and duplicate-signing guidance. | [09b0fd4](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4) |
+| Feedback access and discoverability | Replaced the large growth workspace with a compact header Feedback button and simplified navigation. | [ad2b198](https://github.com/tommycuong1904/lumenflow/commit/ad2b198) |
 
 ### Product presentation and demo
 
@@ -239,4 +240,4 @@ The current baseline is synthetic planning data. Real participant feedback and f
 | --- | --- |
 | Public GitHub repository | https://github.com/tommycuong1904/lumenflow |
 | Live deployed application | https://lumenflow-one.vercel.app/ |
-| Level 5 meaningful commits (20+) | 2 commits currently on [`level-5/onboarding-foundation`](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation), including [`25591de`](https://github.com/tommycuong1904/lumenflow/commit/25591de) and [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4). The 20-commit requirement is not yet met. |
+| Level 5 meaningful commits (20+) | 5 commits currently on [`level-5/onboarding-foundation`](https://github.com/tommycuong1904/lumenflow/commits/level-5/onboarding-foundation): [`25591de`](https://github.com/tommycuong1904/lumenflow/commit/25591de), [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4), [`3b8f350`](https://github.com/tommycuong1904/lumenflow/commit/3b8f350), [`ad2b198`](https://github.com/tommycuong1904/lumenflow/commit/ad2b198), and [`f1135f1`](https://github.com/tommycuong1904/lumenflow/commit/f1135f1). The 20-commit requirement is not yet met. |
