@@ -25,6 +25,7 @@ import {
   getEscrowVaultRecord,
   getInvoiceCount,
   getPaymentIntentRecord,
+  getSorobanTransaction,
   submitSignedContractTransaction,
   waitForSorobanTransaction,
 } from "@/lib/stellar/contract-rpc";
@@ -195,6 +196,10 @@ export default function Home() {
       const submission = await submitSignedContractTransaction(signedResult.signedTxXdr);
       setTx({ status: "submitting", hash: submission.hash, message: "Waiting for invoice confirmation...", mode: "escrow", onchainRecordId: null });
       const details = await waitForSorobanTransaction(submission.hash);
+      if (String(details.status).toUpperCase() === "NOT_FOUND") {
+        setTx({ status: "pending", hash: submission.hash, message: "Transaction submitted, but Stellar Testnet has not indexed it yet. Keep this hash and check again before signing another invoice.", mode: "escrow", onchainRecordId: null });
+        return;
+      }
       if (details.status !== "SUCCESS") {
         setTx({ status: "error", hash: submission.hash, message: `Invoice creation failed with status ${details.status}.`, mode: "escrow", onchainRecordId: null });
         return;
@@ -204,6 +209,22 @@ export default function Home() {
       setEventRefreshTrigger((prev) => prev + 1);
     } catch (error) {
       setTx({ status: "error", hash: null, message: error instanceof Error ? error.message : "Failed to create invoice.", mode: "escrow", onchainRecordId: null });
+    }
+  }
+
+  async function handleCheckTransactionStatus(hash: string) {
+    try {
+      const details = await getSorobanTransaction(hash);
+      const status = String(details.status ?? "").toUpperCase();
+      if (status === "SUCCESS") {
+        setTx((current) => ({ ...current, status: "success", message: "Transaction confirmed on Stellar Testnet." }));
+      } else if (status === "NOT_FOUND") {
+        setTx((current) => ({ ...current, status: "pending", message: "Stellar Testnet has not indexed this transaction yet. Keep the hash and check again shortly; do not sign another transaction." }));
+      } else {
+        setTx((current) => ({ ...current, status: "error", message: `Transaction failed with status ${status}.` }));
+      }
+    } catch {
+      setTx((current) => ({ ...current, status: "pending", message: "Could not check the transaction right now. Keep the hash and try again shortly." }));
     }
   }
 
@@ -288,6 +309,12 @@ export default function Home() {
     setIsConfirmingTransaction(false);
   }
 
+  function showPendingContractInvocation(mode: "contract" | "escrow", hash: string) {
+    const label = mode === "escrow" ? "Escrow" : "Contract";
+    setTx({ status: "pending", hash, message: `${label} transaction was submitted, but Stellar Testnet has not indexed it yet. Keep the hash and check again before signing another transaction.`, amount: form.amount.trim(), recipient: form.recipient.trim(), memo: form.memo.trim() || null, mode, onchainRecordId: null });
+    setIsConfirmingTransaction(false);
+  }
+
   async function handleReleaseEscrow(escrow: EscrowVaultRecord) {
     if (!wallet.connected || !wallet.publicKey) {
       setTx({ status: "error", hash: null, message: "Connect the payer wallet before releasing this escrow." });
@@ -351,6 +378,11 @@ export default function Home() {
       });
 
       const txDetails = await waitForSorobanTransaction(submission.hash);
+      if (String(txDetails.status).toUpperCase() === "NOT_FOUND") {
+        showPendingContractInvocation("escrow", submission.hash);
+        setActionLoading(null);
+        return;
+      }
       if (txDetails.status !== "SUCCESS") {
         showFailedContractInvocation("escrow", submission.hash, txDetails.status);
         setActionLoading(null);
@@ -442,6 +474,11 @@ export default function Home() {
       });
 
       const txDetails = await waitForSorobanTransaction(submission.hash);
+      if (String(txDetails.status).toUpperCase() === "NOT_FOUND") {
+        showPendingContractInvocation("escrow", submission.hash);
+        setActionLoading(null);
+        return;
+      }
       if (txDetails.status !== "SUCCESS") {
         showFailedContractInvocation("escrow", submission.hash, txDetails.status);
         setActionLoading(null);
@@ -563,6 +600,10 @@ export default function Home() {
 
         const txDetails = await waitForSorobanTransaction(submission.hash);
 
+        if (String(txDetails.status).toUpperCase() === "NOT_FOUND") {
+          showPendingContractInvocation("escrow", submission.hash);
+          return;
+        }
         if (txDetails.status !== "SUCCESS") {
           showFailedContractInvocation("escrow", submission.hash, txDetails.status);
           return;
@@ -597,6 +638,10 @@ export default function Home() {
 
         const txDetails = await waitForSorobanTransaction(submission.hash);
 
+        if (String(txDetails.status).toUpperCase() === "NOT_FOUND") {
+          showPendingContractInvocation("contract", submission.hash);
+          return;
+        }
         if (txDetails.status !== "SUCCESS") {
           showFailedContractInvocation("contract", submission.hash, txDetails.status);
           return;
@@ -843,7 +888,7 @@ export default function Home() {
         />
       </section>
 
-      <TransactionStatusModal tx={tx} open={isTransactionModalOpen} onOpenChange={setIsTransactionModalOpen} />
+      <TransactionStatusModal tx={tx} open={isTransactionModalOpen} onOpenChange={setIsTransactionModalOpen} onCheckStatus={handleCheckTransactionStatus} />
 
       <section id="invoice-section" className="order-2 mt-8 scroll-mt-20 animate-in fade-in slide-in-from-bottom-2 duration-500 [animation-delay:200ms]">
         <InvoiceReadinessChecklist tokenConfigured={getInvoiceConfig().ready} />

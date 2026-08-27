@@ -19,7 +19,7 @@ export type BalanceState = {
 };
 
 export type TxState = {
-  status: "idle" | "validating" | "signing" | "submitting" | "success" | "error";
+  status: "idle" | "validating" | "signing" | "submitting" | "pending" | "success" | "error";
   hash: string | null;
   message: string | null;
   amount?: string | null;

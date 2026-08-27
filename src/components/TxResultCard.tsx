@@ -14,6 +14,7 @@ const statusLabels: Record<TxState["status"], string> = {
   validating: "Validating",
   signing: "Awaiting wallet signature",
   submitting: "Submitting to Stellar",
+  pending: "Confirmation pending",
   success: "Success",
   error: "Error",
 };

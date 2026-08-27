@@ -48,7 +48,7 @@ export function AnalyticsCard({ refreshTrigger = 0 }: { refreshTrigger?: number 
       const invoices = records.filter((record): record is InvoiceRecord => record !== null);
       setMonitoring({
         total: total ?? 0,
-        funded: invoices.filter((invoice) => invoice.status === "funded").length,
+        funded: invoices.filter((invoice) => invoice.status === "funded" || invoice.status === "released").length,
         released: invoices.filter((invoice) => invoice.status === "released").length,
         usdcVolume: invoices.reduce((sum, invoice) => sum + Number(invoice.totalAmount), 0),
         sampled: invoices.length,
@@ -64,7 +64,7 @@ export function AnalyticsCard({ refreshTrigger = 0 }: { refreshTrigger?: number 
 
   const metrics = [
     { label: "Total invoices", value: monitoring.total ?? "—" },
-    { label: "Funded", value: monitoring.funded },
+    { label: "Funded (ever)", value: monitoring.funded },
     { label: "Released", value: monitoring.released },
     { label: "USDC volume", value: monitoring.usdcVolume.toFixed(2) },
   ];
@@ -74,7 +74,7 @@ export function AnalyticsCard({ refreshTrigger = 0 }: { refreshTrigger?: number 
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle className="text-xl">On-chain monitoring</CardTitle>
-          <CardDescription className="mt-1 leading-6">Live invoice metrics read from the deployed Soroban contract. Funded, released, and volume values cover the latest {SAMPLE_LIMIT} invoices.</CardDescription>
+          <CardDescription className="mt-1 leading-6">Live invoice metrics read from the deployed Soroban contract. Funded includes invoices that later reached released status; values cover the latest {SAMPLE_LIMIT} records.</CardDescription>
         </div>
         <Button type="button" variant="outline" size="icon" onClick={() => void refreshMonitoring()} disabled={monitoring.loading} aria-label="Refresh monitoring" title="Refresh monitoring" className="h-9 w-9 shrink-0 rounded-xl">
           <RefreshCw className={monitoring.loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />

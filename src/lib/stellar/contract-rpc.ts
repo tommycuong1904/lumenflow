@@ -207,7 +207,7 @@ export async function createReleaseInvoiceTransactionXdr(sourcePublicKey: string
 }
 
 const TRANSACTION_POLL_INTERVAL_MS = 1500;
-const TRANSACTION_POLL_MAX_ATTEMPTS = 10;
+const TRANSACTION_POLL_MAX_ATTEMPTS = 30;
 
 /**
  * Soroban RPC does not index a submitted transaction instantly. Right after
