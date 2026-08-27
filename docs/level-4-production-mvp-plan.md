@@ -1,5 +1,7 @@
 # Level 4 – Production MVP Execution Plan
 
+> Archived: Level 4 was completed. For current work, follow `docs/level5/README.md` and `docs/progress.md`.
+
 ## Purpose
 
 This document is the single execution tracker for completing Level 4 – Production MVP Submission for LumenFlow.

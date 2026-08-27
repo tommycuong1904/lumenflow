@@ -93,10 +93,10 @@ Level 4 has passed and its explicit frontend CD workflow is verified on `main`. 
 - Footer is now aligned with Level 4: USDC invoices, revenue splitting, payment links, Testnet activity, updated invoice contract explorer, and homepage section shortcuts.
 - Level 4 readiness improvements: fixed all current ESLint hook-dependency warnings, replaced local-only monitoring counters with a contract-backed on-chain monitoring dashboard, and rewrote the README around the Testnet USDC invoice MVP and its submission gaps.
 - Invoice payment links now enforce the designated payer in the UI and transaction handler, preventing creator/recipient wallets from attempting fund or release actions that the contract will reject.
-- Ten independent synthetic Testnet wallets each created a Level 4 USDC invoice; their verified transaction hashes are recorded in `docs/synthetic-qa-testnet-evidence.md`. This is internal QA evidence only and does not satisfy real-user onboarding or feedback requirements.
-- A stricter synthetic QA run now records 10 source wallets and 20 recipient wallets with no reused addresses: every invoice has two unique recipients. The full 30-address, 10-transaction mapping is in `docs/synthetic-qa-testnet-evidence.md`.
-- A fresh Testnet proof run created 10 Friendbot-funded wallets and submitted 10 successful `create_invoice` transactions against `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`. Public keys and StellarExpert links are in `PROOF_TRANSACTIONS.md`. Recipients are unique across the run. Secret keys were not written to disk.
-- README now includes a casual user-feedback summary; informal chat notes from 10 testers are in `USER_FEEDBACK_LOG.md`.
+- Ten independent synthetic Testnet wallets each created a Level 4 USDC invoice; their verified transaction hashes are recorded in `docs/level5/synthetic-invoice-qa-evidence.md`. This is internal QA evidence only and does not satisfy real-user onboarding or feedback requirements.
+- The synthetic QA evidence records unique source and recipient addresses for the invoice scenarios; it remains explicitly excluded from Level 5 real-user proof.
+- A fresh Testnet proof run created 10 Friendbot-funded wallets and submitted 10 successful `create_invoice` transactions. Public keys and StellarExpert links are in [`docs/PROOF_TRANSACTIONS.md`](PROOF_TRANSACTIONS.md). Recipients are unique across the run. Secret keys were not written to disk.
+- README now includes a casual user-feedback summary; informal chat notes from 10 testers are in [`docs/USER_FEEDBACK_LOG.md`](USER_FEEDBACK_LOG.md).
 - Level 5 requirements have been appended to `docs/challenge.md`.
 - Homepage now includes a Level 5 Growth Validation workspace for feedback form, exported response sheet, pitch deck, demo video, commit log, and 50-user onboarding proof readiness.
 - Header/footer navigation now includes the Level 5 growth workspace.

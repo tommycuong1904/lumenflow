@@ -76,6 +76,16 @@ This section highlights key milestones achieved during **Level 5 - Product Itera
 | **User Feedback Form** | [Google Form Onboarding Survey](https://forms.gle/fAatGuSWBEPVSKeb9) |
 | **User Response Dataset** | [Google Sheet Response Log](https://docs.google.com/spreadsheets/d/1L72PbHiphFQ3MrSgxmB0RE1aNFCnxF2B9G3U9bwPAt4/edit?gid=2044146117#gid=2044146117) |
 
+### 📸 Screenshots
+
+| Screenshot | Description |
+| :--- | :--- |
+| [Create invoice](docs/screenshots/1_create_invoice.png) | Invoice creation form with recipients and revenue split configuration. |
+| [Review invoice creation](docs/screenshots/2_click_create_invoice.png) | Invoice review state before signing the Testnet transaction. |
+| [Confirm on Stellar](docs/screenshots/3_confirm_on_stellar.png) | Wallet confirmation step for the on-chain invoice transaction. |
+| [Transaction confirmed](docs/screenshots/4_transaction_confirmed.png) | Successful transaction status with the completed invoice flow. |
+| [Responsive mobile view](docs/screenshots/5_reponsive_mobile.png) | Mobile-responsive LumenFlow interface. |
+
 ---
 
 ### 📊 User Growth & Onboarding Feedback
