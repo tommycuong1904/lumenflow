@@ -473,61 +473,93 @@ function parseRawEscrowEvent(rawEvent: rpc.Api.EventResponse, idx: number): Escr
   };
 }
 
+/**
+ * Extract the minimum ledger from a Soroban RPC "range" error message.
+ * Returns `null` when the error is not a range error.
+ */
+function extractRangeLedger(error: unknown): number | null {
+  const message = error instanceof Error ? error.message : String(error);
+  const match = message.match(/range:\s*(\d+)\s*-\s*(\d+)/i);
+  return match ? parseInt(match[1], 10) : null;
+}
+
+/**
+ * RPC `getEvents` only scans the first ~10k ledgers from `startLedger`
+ * regardless of `endLedger`. This function performs a **chunked backward scan**
+ * to collect the newest `limit` events across the full retention window.
+ *
+ * Scan strategy:
+ * 1. Start at the latest ledger.
+ * 2. Request a chunk of up to `CHUNK_SIZE` (10k) ledgers with a generous per-chunk limit.
+ * 3. Events within a chunk are returned in ascending ledger order; reverse them
+ *    so within-chunk order is newest-first.
+ * 4. Chunks are scanned newest→oldest, so appending chunk results preserves
+ *    global newest-first order.
+ * 5. Stop when we have enough events or hit the retention boundary.
+ * 6. Trim to `targetCount` if we collected more than needed.
+ */
 export async function getEscrowContractEvents(options?: {
   limit?: number;
   lookbackLedgers?: number;
 }): Promise<EscrowContractEvent[]> {
-  // Default lookback is 5000 ledgers to avoid RPC range errors.
-  // Users can increase this if they need a longer history.
   const { contractId, ready } = getEscrowVaultConfig();
   if (!ready) return [];
 
   const server = createSorobanRpcServer();
   const latest = await server.getLatestLedger();
-  const lookback = options?.lookbackLedgers ?? 5000; // default to 5000 ledgers for stability
-  const startLedger = Math.max(1, latest.sequence - lookback);
+  const maxLookback = options?.lookbackLedgers ?? 120_000; // match typical Soroban retention window
+  const targetCount = options?.limit ?? 30;
+  const CHUNK_SIZE = 10_000;
+  const oldestBoundary = Math.max(1, latest.sequence - maxLookback);
 
-  try {
-    const response = await server.getEvents({
-      startLedger,
-      endLedger: latest.sequence,
-      filters: [
-        {
-          type: "contract",
-          contractIds: [contractId],
-        },
-      ],
-      limit: options?.limit ?? 20,
-    });
+  // Hard stop: never scan below the retention floor or 150k ledgers back
+  const retentionFloor = Math.max(1, latest.sequence - 150_000);
 
-    if (!response.events || response.events.length === 0) {
-      return [];
-    }
+  // Collected events in newest-first order (across all chunks)
+  const collected: rpc.Api.EventResponse[] = [];
+  let endLedger = latest.sequence;
+  let guard = 0;
 
-    return response.events.map((rawEvent, idx) => parseRawEscrowEvent(rawEvent, idx)).reverse();
-    } catch (error: unknown) {
-      console.error('Error fetching escrow contract events:', error);
-      const message = error instanceof Error ? error.message : String(error);
-      const match = message.match(/range:\s*(\d+)\s*-\s*(\d+)/i);
-      if (match && match[1]) {
-        try {
-          const minLedger = parseInt(match[1], 10);
-          const retryResponse = await server.getEvents({
-            startLedger: minLedger,
-            filters: [
-              {
-                type: "contract",
-                contractIds: [contractId],
-              },
-            ],
-            limit: options?.limit ?? 20,
-          });
-          if (!retryResponse.events) return [];
-          return retryResponse.events.map((rawEvent, idx) => parseRawEscrowEvent(rawEvent, idx)).reverse();
-        } catch {
-          return [];
-        }
+  while (collected.length < targetCount && guard < 40) {
+    guard += 1;
+
+    const chunkStart = Math.max(oldestBoundary, endLedger - CHUNK_SIZE + 1);
+    if (chunkStart >= endLedger) break;
+
+    try {
+      // Request a generous per-chunk limit (200) to capture all events in this
+      // 10k-ledger window. The escrow contract has at most ~52 events per 10k
+      // ledgers, so 200 is more than enough and avoids pagination.
+      const response = await server.getEvents({
+        startLedger: chunkStart,
+        endLedger,
+        filters: [{ type: "contract", contractIds: [contractId] }],
+        limit: 200,
+      });
+
+      if (response.events && response.events.length > 0) {
+        // Events are returned in ascending ledger order within the chunk.
+        // Reverse to get newest-first within this chunk, then append to the
+        // global collection (chunks are scanned newest→oldest).
+        const reversed = [...response.events].reverse();
+        collected.push(...reversed);
       }
-      return [];
+
+      endLedger = chunkStart - 1;
+      if (endLedger < retentionFloor) break;
+    } catch (error: unknown) {
+      console.warn("getEvents chunk error:", error instanceof Error ? error.message : String(error));
+      const rangeMin = extractRangeLedger(error);
+      if (rangeMin) {
+        // RPC reported a narrower retention window — adapt
+        endLedger = rangeMin - 1;
+        if (endLedger < retentionFloor) break;
+      } else {
+        // Non-range error, stop scanning
+        break;
+      }
     }
+  }
+
+  return collected.slice(0, targetCount).map((rawEvent, idx) => parseRawEscrowEvent(rawEvent, idx));
 }
