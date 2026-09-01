@@ -83,7 +83,7 @@ function getServer() {
 describe("getEscrowContractEvents chunked backward scan", () => {
   it("returns events from an older chunk when the newest 10k ledgers have none", async () => {
     const server = getServer();
-    server.getEvents.mockImplementation(async (req: any) => {
+    server.getEvents.mockImplementation(async (req: Record<string, unknown>) => {
       if (req.startLedger === 90001) return { events: [], cursor: "" }; // newest chunk: empty
       if (req.startLedger === 80001) {
         return { events: [makeRawEvent(85000, 7, "tx-a"), makeRawEvent(86000, 8, "tx-b")], cursor: "" };
@@ -103,7 +103,7 @@ describe("getEscrowContractEvents chunked backward scan", () => {
 
   it("preserves newest-first ordering when events span multiple chunks", async () => {
     const server = getServer();
-    server.getEvents.mockImplementation(async (req: any) => {
+    server.getEvents.mockImplementation(async (req: Record<string, unknown>) => {
       if (req.startLedger === 90001) return { events: [makeRawEvent(95000, 1, "tx-new")], cursor: "" };
       if (req.startLedger === 80001) return { events: [makeRawEvent(85000, 2, "tx-old")], cursor: "" };
       return { events: [], cursor: "" };
@@ -116,7 +116,7 @@ describe("getEscrowContractEvents chunked backward scan", () => {
 
   it("stops scanning once the requested limit is reached", async () => {
     const server = getServer();
-    server.getEvents.mockImplementation(async (req: any) => {
+    server.getEvents.mockImplementation(async (req: Record<string, unknown>) => {
       if (req.startLedger === 90001) {
         return { events: [makeRawEvent(99000, 1, "tx-1"), makeRawEvent(99500, 2, "tx-2")], cursor: "" };
       }

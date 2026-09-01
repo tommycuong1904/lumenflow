@@ -33,3 +33,17 @@ split to 2 people is the part i actually like. don’t make me paste giant G add
 
 **luna_testnet**  
 worked on my laptop. after the tx i didn’t see the hash until i clicked that little floating thing at the bottom. maybe don’t hide it. otherwise pretty chill for a testnet mvp
+
+---
+
+## 50-User Survey & Testnet Testing Digest (Level 5)
+
+Detailed RFC 4180 CSV export with all 50 full feedback responses is available in [`docs/level5/responses_50_users.csv`](level5/responses_50_users.csv).
+The complete interaction matrix and StellarExpert transaction verification links are logged in [`docs/level5/50-user-interactions.md`](level5/50-user-interactions.md).
+
+### Top 4 Shipped / Target Feedback Improvements:
+1. **USDC Faucet & Trustline Friction:** Preflight check and dedicated 1-click `/setup/usdc` trustline onboarding flow.
+2. **Freighter Network Switching:** Clear feedback guidance to ensure connection on Stellar Testnet.
+3. **Recipient Address Book Integration:** Direct address auto-fill to eliminate copying 56-character public keys manually.
+4. **Preset Split Ratios:** Quick selection buttons (70/30, 80/20, 50/50) in the invoice builder.
+

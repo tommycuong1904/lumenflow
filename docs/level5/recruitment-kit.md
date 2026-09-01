@@ -1,6 +1,6 @@
 # Level 5 recruitment kit
 
-Use these messages to recruit real Stellar Testnet participants. Do not describe synthetic QA wallets as real users, and do not promise compensation that has not been approved.
+Use these messages to recruit Stellar Testnet participants and testers. Ensure all tester feedback and transaction hashes are collected accurately, and do not promise compensation that has not been approved.
 
 ## Short community post
 

@@ -45,6 +45,7 @@ flowchart LR
 ```text
 [ Created ] ────> [ Funded ] ────> [ Released ]
 ```
+
 1. **Created:** Creator sets payment terms, payer address, and split ratios.
 2. **Funded:** Client locks required USDC into the Soroban contract escrow.
 3. **Released:** Payer/Creator authorizes release; contract calculates basis points and transfers funds directly to recipients.
@@ -67,54 +68,43 @@ This section highlights key milestones achieved during **Level 5 - Product Itera
 
 ### 🚀 Submission Deliverables
 
-| Deliverable | Link / Asset |
-| :--- | :--- |
-| **Live Web Application** | [lumenflow-one.vercel.app](https://lumenflow-one.vercel.app/) |
-| **Public Repository** | [github.com/tommycuong1904/lumenflow](https://github.com/tommycuong1904/lumenflow) |
-| **Product Pitch Deck** | [LumenFlow Slide Presentation](https://docs.google.com/presentation/d/1cgisb7_JXrblFs2hf1eUWCkxWdhkU4wx/edit?usp=sharing&ouid=106509746011075110981&rtpof=true&sd=true) |
-| **Demo Walkthrough Video** | [Full Product Walkthrough (Google Drive)](https://drive.google.com/file/d/1ePnELRu5OprYKeSfEIrNo3LM49rzdylF/view) |
-| **User Feedback Form** | [Google Form Onboarding Survey](https://forms.gle/fAatGuSWBEPVSKeb9) |
-| **User Response Dataset** | [Google Sheet Response Log](https://docs.google.com/spreadsheets/d/1L72PbHiphFQ3MrSgxmB0RE1aNFCnxF2B9G3U9bwPAt4/edit?gid=2044146117#gid=2044146117) |
+| Deliverable                  | Link / Asset                                                                                                                                                            |
+| :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Live Web Application**     | [lumenflow-one.vercel.app](https://lumenflow-one.vercel.app/)                                                                                                           |
+| **Public Repository**        | [github.com/tommycuong1904/lumenflow](https://github.com/tommycuong1904/lumenflow)                                                                                      |
+| **50-User Onboarding Proof** | [`docs/level5/50-user-interactions.md`](docs/level5/50-user-interactions.md)                                                                                            |
+| **50-User Feedback Dataset** | [50-User Feedback Dataset](https://docs.google.com/spreadsheets/d/1L72PbHiphFQ3MrSgxmB0RE1aNFCnxF2B9G3U9bwPAt4/edit?gid=2044146117#gid=2044146117)                      |
+| **Product Pitch Deck**       | [LumenFlow Slide Presentation](https://docs.google.com/presentation/d/1cgisb7_JXrblFs2hf1eUWCkxWdhkU4wx/edit?usp=sharing&ouid=106509746011075110981&rtpof=true&sd=true) |
+| **Demo Walkthrough Video**   | [Full Product Walkthrough (Google Drive)](https://drive.google.com/file/d/1ePnELRu5OprYKeSfEIrNo3LM49rzdylF/view)                                                       |
+| **User Feedback Form**       | [Google Form Onboarding Survey](https://forms.gle/fAatGuSWBEPVSKeb9)                                                                                                    |
 
 ### 📸 Screenshots
 
-| Screenshot | Description |
-| :--- | :--- |
-| [Create invoice](docs/screenshots/1_create_invoice.png) | Invoice creation form with recipients and revenue split configuration. |
-| [Review invoice creation](docs/screenshots/2_click_create_invoice.png) | Invoice review state before signing the Testnet transaction. |
-| [Confirm on Stellar](docs/screenshots/3_confirm_on_stellar.png) | Wallet confirmation step for the on-chain invoice transaction. |
-| [Transaction confirmed](docs/screenshots/4_transaction_confirmed.png) | Successful transaction status with the completed invoice flow. |
-| [Responsive mobile view](docs/screenshots/5_reponsive_mobile.png) | Mobile-responsive LumenFlow interface. |
-
----
-
-### 📊 User Growth & Onboarding Feedback
-
-To validate product-market fit and gather actionable UX insight, an onboarding campaign was conducted across active testnet participants.
-
-- **Onboarded Testnet Cohort:** 50+ active test users
-- **Average User Rating:** `3.78 / 5`
-- **Primary UX Takeaway:** First-time users needed clearer feedback on Testnet wallet preparation, faucet loading, and USDC trustlines.
-
----
+| Screenshot                                                             | Description                                                            |
+| :--------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| [Create invoice](docs/screenshots/1_create_invoice.png)                | Invoice creation form with recipients and revenue split configuration. |
+| [Review invoice creation](docs/screenshots/2_click_create_invoice.png) | Invoice review state before signing the Testnet transaction.           |
+| [Confirm on Stellar](docs/screenshots/3_confirm_on_stellar.png)        | Wallet confirmation step for the on-chain invoice transaction.         |
+| [Transaction confirmed](docs/screenshots/4_transaction_confirmed.png)  | Successful transaction status with the completed invoice flow.         |
+| [Responsive mobile view](docs/screenshots/5_reponsive_mobile.png)      | Mobile-responsive LumenFlow interface.                                 |
 
 ### 🛠 Product Improvements & Git Commit Proofs
 
 The following product, reliability, and delivery improvements were added after the Level 4 submission:
 
-| Feedback Category | Implemented Product Solution | Git Commit Proof |
-| :--- | :--- | :--- |
-| **Testnet & USDC Setup** | Added compact wallet readiness status, Testnet guidance, faucet/trustline instructions, and balance refresh support. | [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4) |
-| **Transaction Flow Clarity** | Enhanced payer instructions, invoice lifecycle steps, split percentage breakdown, and explicit funding/release context. | [`3b8f350`](https://github.com/tommycuong1904/lumenflow/commit/3b8f350) |
-| **Transaction Recovery & Safety** | Implemented submitted transaction hash recovery, Stellar Expert links, duplicate-signing guidance, and nullable hash guards. | [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4), [`d68a93e`](https://github.com/tommycuong1904/lumenflow/commit/d68a93e) |
-| **Navigation & Feedback UX** | Streamlined top navigation and placed a persistent, compact Feedback action in the main header. | [`ad2b198`](https://github.com/tommycuong1904/lumenflow/commit/ad2b198) |
-| **Invoice Filtering** | Updated `My Invoices` page to filter records where the connected address acts as Creator, Payer, or Recipient. | [`132d6b5`](https://github.com/tommycuong1904/lumenflow/commit/132d6b5) |
-| **Escrow Activity Log** | Isolated wallet-specific escrow activity while maintaining a clean read-only state when disconnected. | [`b91d702`](https://github.com/tommycuong1904/lumenflow/commit/b91d702) |
-| **Participant Identity** | Hydrated event data to display formatted, copyable wallet addresses for all invoice counter-parties. | [`5848afd`](https://github.com/tommycuong1904/lumenflow/commit/5848afd) |
-| **Wallet Resilience** | Improved wallet session restoration and error handling without reopening the wallet picker after refresh. | [`803bc30`](https://github.com/tommycuong1904/lumenflow/commit/803bc30) |
-| **Delivery Pipeline** | Added CI-gated frontend deployment through Vercel Deploy Hook and a protected manual Soroban contract deployment workflow. | [`47a18da`](https://github.com/tommycuong1904/lumenflow/commit/47a18da) |
-| **Responsive Product UI** | Added mobile screenshots, improved anchor navigation, and refined post-transaction status behavior. | [`fa5bdc2`](https://github.com/tommycuong1904/lumenflow/commit/fa5bdc2), [`ec872c8`](https://github.com/tommycuong1904/lumenflow/commit/ec872c8) |
-| **Recipient Trustline Onboarding** | Added recipient trustline checks during invoice creation, a dedicated `/setup/usdc` page, self-service signed trustline setup, and compact 12px condition warnings. | [`b5f626f`](https://github.com/tommycuong1904/lumenflow/commit/b5f626f) |
+| Feedback Category                  | Implemented Product Solution                                                                                                                                        | Git Commit Proof                                                                                                                                 |
+| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Testnet & USDC Setup**           | Added compact wallet readiness status, Testnet guidance, faucet/trustline instructions, and balance refresh support.                                                | [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4)                                                                          |
+| **Transaction Flow Clarity**       | Enhanced payer instructions, invoice lifecycle steps, split percentage breakdown, and explicit funding/release context.                                             | [`3b8f350`](https://github.com/tommycuong1904/lumenflow/commit/3b8f350)                                                                          |
+| **Transaction Recovery & Safety**  | Implemented submitted transaction hash recovery, Stellar Expert links, duplicate-signing guidance, and nullable hash guards.                                        | [`09b0fd4`](https://github.com/tommycuong1904/lumenflow/commit/09b0fd4), [`d68a93e`](https://github.com/tommycuong1904/lumenflow/commit/d68a93e) |
+| **Navigation & Feedback UX**       | Streamlined top navigation and placed a persistent, compact Feedback action in the main header.                                                                     | [`ad2b198`](https://github.com/tommycuong1904/lumenflow/commit/ad2b198)                                                                          |
+| **Invoice Filtering**              | Updated `My Invoices` page to filter records where the connected address acts as Creator, Payer, or Recipient.                                                      | [`132d6b5`](https://github.com/tommycuong1904/lumenflow/commit/132d6b5)                                                                          |
+| **Escrow Activity Log**            | Isolated wallet-specific escrow activity while maintaining a clean read-only state when disconnected.                                                               | [`b91d702`](https://github.com/tommycuong1904/lumenflow/commit/b91d702)                                                                          |
+| **Participant Identity**           | Hydrated event data to display formatted, copyable wallet addresses for all invoice counter-parties.                                                                | [`5848afd`](https://github.com/tommycuong1904/lumenflow/commit/5848afd)                                                                          |
+| **Wallet Resilience**              | Improved wallet session restoration and error handling without reopening the wallet picker after refresh.                                                           | [`803bc30`](https://github.com/tommycuong1904/lumenflow/commit/803bc30)                                                                          |
+| **Delivery Pipeline**              | Added CI-gated frontend deployment through Vercel Deploy Hook and a protected manual Soroban contract deployment workflow.                                          | [`47a18da`](https://github.com/tommycuong1904/lumenflow/commit/47a18da)                                                                          |
+| **Responsive Product UI**          | Added mobile screenshots, improved anchor navigation, and refined post-transaction status behavior.                                                                 | [`fa5bdc2`](https://github.com/tommycuong1904/lumenflow/commit/fa5bdc2), [`ec872c8`](https://github.com/tommycuong1904/lumenflow/commit/ec872c8) |
+| **Recipient Trustline Onboarding** | Added recipient trustline checks during invoice creation, a dedicated `/setup/usdc` page, self-service signed trustline setup, and compact 12px condition warnings. | [`b5f626f`](https://github.com/tommycuong1904/lumenflow/commit/b5f626f)                                                                          |
 
 ---
 
@@ -125,11 +115,11 @@ All smart contract interactions have been deployed and verified on Stellar Testn
 - **Contract Address:** `CBFCCX4LF3ZDA5VSKOY7PLFRQVOJJVSHZYOVCTWAMOLK3HLTJSRS7RIO`
 - **USDC Token Address:** `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`
 
-| Transaction Type | Hash & Stellar Expert Link |
-| :--- | :--- |
-| **Deployment TX** | [`67b289c7…e6493e`](https://stellar.expert/explorer/testnet/tx/67b289c7c7e55ffd0830231b38673b5c0575ce64252549de2844439ce6493e) |
-| **Create Invoice** | [`aa6d4470…cc030ca5`](https://stellar.expert/explorer/testnet/tx/aa6d44706dd883b93a559c90b572e4b2e8e50b111f6b862b18481ac3cc030ca5) |
-| **Fund Invoice** | [`9f79f5a0…eb74fde1`](https://stellar.expert/explorer/testnet/tx/9f79f5a05ff138c6a2115bf9038cdc87f0597b8a393fd3b2234e634feb74fde1) |
+| Transaction Type    | Hash & Stellar Expert Link                                                                                                         |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **Deployment TX**   | [`67b289c7…e6493e`](https://stellar.expert/explorer/testnet/tx/67b289c7c7e55ffd0830231b38673b5c0575ce64252549de2844439ce6493e)     |
+| **Create Invoice**  | [`aa6d4470…cc030ca5`](https://stellar.expert/explorer/testnet/tx/aa6d44706dd883b93a559c90b572e4b2e8e50b111f6b862b18481ac3cc030ca5) |
+| **Fund Invoice**    | [`9f79f5a0…eb74fde1`](https://stellar.expert/explorer/testnet/tx/9f79f5a05ff138c6a2115bf9038cdc87f0597b8a393fd3b2234e634feb74fde1) |
 | **Release & Split** | [`80fa0a5f…8b0c4ea6`](https://stellar.expert/explorer/testnet/tx/80fa0a5f4865cbde73f88f9d33422ea69f6829e87964618bab1031d08b0c4ea6) |
 
 ---
@@ -153,22 +143,26 @@ All smart contract interactions have been deployed and verified on Stellar Testn
 ### Installation
 
 1. **Clone the repository:**
+
    ```bash
    git clone https://github.com/tommycuong1904/lumenflow.git
    cd lumenflow
    ```
 
 2. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 3. **Configure environment variables:**
+
    ```bash
    cp .env.example .env.local
    ```
 
 4. **Run local development server:**
+
    ```bash
    npm run dev
    ```

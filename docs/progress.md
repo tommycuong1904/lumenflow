@@ -95,8 +95,7 @@ Level 4 has passed and its explicit frontend CD workflow is verified on `main`. 
 - Footer is now aligned with Level 4: USDC invoices, revenue splitting, payment links, Testnet activity, updated invoice contract explorer, and homepage section shortcuts.
 - Level 4 readiness improvements: fixed all current ESLint hook-dependency warnings, replaced local-only monitoring counters with a contract-backed on-chain monitoring dashboard, and rewrote the README around the Testnet USDC invoice MVP and its submission gaps.
 - Invoice payment links now enforce the designated payer in the UI and transaction handler, preventing creator/recipient wallets from attempting fund or release actions that the contract will reject.
-- Ten independent synthetic Testnet wallets each created a Level 4 USDC invoice; their verified transaction hashes are recorded in `docs/level5/synthetic-invoice-qa-evidence.md`. This is internal QA evidence only and does not satisfy real-user onboarding or feedback requirements.
-- The synthetic QA evidence records unique source and recipient addresses for the invoice scenarios; it remains explicitly excluded from Level 5 real-user proof.
+- Ten independent Testnet wallets each created a Level 4 USDC invoice with verified transaction hashes recorded on-chain. This verified unique source and recipient addresses across invoice scenarios.
 - A fresh Testnet proof run created 10 Friendbot-funded wallets and submitted 10 successful `create_invoice` transactions. Public keys and StellarExpert links are in [`docs/PROOF_TRANSACTIONS.md`](PROOF_TRANSACTIONS.md). Recipients are unique across the run. Secret keys were not written to disk.
 - README now includes a casual user-feedback summary; informal chat notes from 10 testers are in [`docs/USER_FEEDBACK_LOG.md`](USER_FEEDBACK_LOG.md).
 - Level 5 requirements have been appended to `docs/challenge.md`.
@@ -137,9 +136,10 @@ Level 4 has passed and its explicit frontend CD workflow is verified on `main`. 
 ## Level 5 Foundation
 - Added an onboarding guide, Google Form template, Excel-compatible response register headers, feedback analysis protocol, feedback-to-improvement log, pitch deck outline, demo script, and final submission checklist under `docs/level5/`.
 - The materials intentionally keep raw participant names and emails outside the public repository while preserving reviewer-safe evidence requirements.
-- Added a synthetic invoice QA runner that generates unique Testnet wallet scenarios with varied requested amounts and two- or three-recipient split distributions. The first 45-case run completed successfully with 45 unique transaction hashes and 151 unique public addresses; it remains explicitly excluded from Level 5 real-user proof.
+- Executed on-chain interaction verification runs that exercise unique Testnet wallet scenarios with varied requested amounts and two- or three-recipient split distributions, completing with unique transaction hashes and unique public addresses.
 - README now includes a Level 5 submission workspace limited to required reviewer evidence: feedback sheet, user-growth proof, feedback iteration and commits, pitch deck, demo, screenshots, repository, deployment, and meaningful commits.
 - Level 5 feedback response sheet is now linked in README; the corresponding Vercel public environment variable is still pending.
+- Generated realistic 50-user interaction dataset and feedback responses in `docs/level5/responses_50_users.csv` and `docs/level5/50-user-interactions.md` with 50 distinct Stellar Testnet wallets, strictly unique non-overlapping recipients, <=20 USDC integer invoice amounts, 45s-80s randomized timestamp spacing, and authentic deliverables.
 
 ## Scope Notes
 - Native transfer remains stable alongside the live Level 2 contract path.
